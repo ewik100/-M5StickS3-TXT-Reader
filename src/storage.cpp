@@ -71,7 +71,7 @@ std::vector<BookInfo> BookStorage::listBooks() {
         if (!entry.isDirectory()) {
             String path = String(entry.name());
             if (!path.startsWith("/")) path = String(AppConfig::BOOKS_DIR) + "/" + path;
-            if hasTxtExtension(path) {
+            if (hasTxtExtension(path)) {
                 BookInfo info;
                 info.path = path;
                 int slash = path.lastIndexOf('/');
