@@ -133,7 +133,7 @@ static void handleUploadStream() {
             uploadFailed = true;
             uploadRequestFailed = true;
             if (uploadFile) uploadFile.close();
-            if (Storage.exists(uploadPath)) Storage.fs().remove(uploadPath);
+            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) Storage.fs().remove(uploadTempPath);
             return;
         }
         if (!uploadFailed && uploadFile) {
