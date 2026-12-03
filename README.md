@@ -31,13 +31,15 @@ The access point is local to the device and does not provide Internet access. Ch
 
 The StickS3 has 8 MiB Flash and 8 MiB PSRAM, but it does **not** have a built-in microSD slot. Internal LittleFS is enabled by default. To use an external SPI microSD module, wire a compatible module to the expansion interface, set the four SD pin constants in `include/config.h`, and rebuild. The application tries the external SD first and falls back to LittleFS if it is unavailable.
 
-The custom partition layout allocates 3 MiB for the application and the remaining flash area for LittleFS. The M5Unified 0.2.27 and M5GFX 0.2.36 dependencies are pinned to compatible 0.2.x releases for the ESP32 Arduino toolchain used by the StickS3 PlatformIO profile. This initial release uses a single application partition (no OTA slot); firmware updates are performed over USB using a full-flash image or the separate flash files.
+The custom partition layout allocates 3 MiB for the application and the remaining flash area for LittleFS. The M5Unified 0.2.27 and M5GFX 0.2.36 dependencies are pinned to compatible 0.2.x releases. This initial release uses a single application partition (no OTA slot); firmware updates are performed over USB using a full-flash image or the separate flash files.
 
 ## Build locally
 
-Install PlatformIO Core, then run:
+Install PlatformIO Core, reconstruct and extract the source bundle, then run:
 
 ```bash
+cat source_bundle/*.part | base64 -d > M5StickS3-TXT-Reader-source.tar.xz
+tar -xJf M5StickS3-TXT-Reader-source.tar.xz
 pio run -e m5stack-sticks3
 ```
 
@@ -56,6 +58,10 @@ The artifact includes:
 - `flash-layout.txt` — exact offsets.
 
 Do not flash the app-only image at offset zero.
+
+## Source files
+
+The complete source snapshot is compressed into `M5StickS3-TXT-Reader-source.tar.xz` and stored as Base64 transport parts in `source_bundle/`. GitHub Actions concatenates the parts, checks the archive SHA-256, extracts the source, then compiles it. The commands in **Build locally** reconstruct the same source archive.
 
 ## Project layout
 
