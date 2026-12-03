@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a full 8 MiB ESP32-S3 flash image from PlatformIO build outputs."""
+"""Package StickS3 app-only and full-flash images from PlatformIO outputs."""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
+VERSION = "1.1.0"
 FLASH_SIZE = 8 * 1024 * 1024
 OFFSETS = {
     "bootloader.bin": 0x0000,
@@ -33,6 +34,8 @@ def main() -> None:
     firmware = sources["firmware.bin"].read_bytes()
     if len(firmware) > 0x300000:
         raise SystemExit(f"App image is too large for the 3 MiB app partition: {len(firmware)} bytes")
+    if not firmware or firmware[0] != 0xE9:
+        raise SystemExit("firmware.bin does not have the expected ESP image magic byte 0xE9")
 
     image = bytearray(b"\xFF") * FLASH_SIZE
     for name, offset in OFFSETS.items():
@@ -43,26 +46,29 @@ def main() -> None:
         image[offset:end] = data
         shutil.copy2(sources[name], out_dir / name)
 
-    (out_dir / "M5StickS3-TXT-Reader-full-8MB.bin").write_bytes(image)
-    shutil.copy2(sources["firmware.bin"], out_dir / "M5StickS3-TXT-Reader-firmware.bin")
+    full_name = f"M5StickS3-TXT-Reader-v{VERSION}-full-8MB.bin"
+    app_name = f"M5StickS3-TXT-Reader-v{VERSION}-M5Launcher.bin"
+    (out_dir / full_name).write_bytes(image)
+    shutil.copy2(sources["firmware.bin"], out_dir / app_name)
     (out_dir / "flash-layout.txt").write_text(
-        "M5StickS3 TXT Reader v1.0.0 — flash layout\n"
+        f"M5StickS3 TXT Reader v{VERSION} — flash layout\n"
         "Target: ESP32-S3-PICO-1-N8R8 / 8 MiB Flash\n"
-        "Full image: write M5StickS3-TXT-Reader-full-8MB.bin at offset 0x000000.\n"
+        f"M5Launcher app image: {app_name} (application partition image; install from Launcher).\n"
+        f"Full image: write {full_name} at offset 0x000000.\n"
         "Separate files: bootloader.bin @ 0x000000; partitions.bin @ 0x008000; "
-        "M5StickS3-TXT-Reader-firmware.bin @ 0x010000.\n"
-        "App-only firmware.bin is not a complete factory image by itself.\n",
+        f"{app_name} @ 0x010000 when using a manual multi-file flash.\n"
+        "Do not flash the M5Launcher app image at offset zero.\n",
         encoding="utf-8",
     )
 
-    archive = out_dir / "M5StickS3-TXT-Reader-v1.0.0.zip"
+    archive = out_dir / f"M5StickS3-TXT-Reader-v{VERSION}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for path in sorted(out_dir.iterdir()):
             if path.is_file() and path != archive:
                 zf.write(path, arcname=path.name)
 
-    print(f"Created {out_dir / 'M5StickS3-TXT-Reader-full-8MB.bin'} ({FLASH_SIZE} bytes)")
-    print(f"Created {out_dir / 'M5StickS3-TXT-Reader-firmware.bin'} ({len(firmware)} bytes)")
+    print(f"Created {out_dir / full_name} ({FLASH_SIZE} bytes)")
+    print(f"Created {out_dir / app_name} ({len(firmware)} bytes)")
     print(f"Created {archive}")
 
 
