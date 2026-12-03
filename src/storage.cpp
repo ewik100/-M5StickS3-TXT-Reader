@@ -63,6 +63,31 @@ std::vector<BookInfo> BookStorage::listBooks() {
     std::vector<BookInfo> books;
     if (!_fs) return books;
 
+    // Recover a book if power was lost between moving the previous file
+    // to its backup name and installing the fully uploaded replacement.
+    std::vector<String> backups;
+    File recoveryDir = _fs->open(AppConfig::BOOKS_DIR, FILE_READ);
+    if (recoveryDir && recoveryDir.isDirectory()) {
+        File recoveryEntry = recoveryDir.openNextFile();
+        while (recoveryEntry) {
+            if (!recoveryEntry.isDirectory()) {
+                String backup = String(recoveryEntry.name());
+                if (!backup.startsWith("/")) backup = String(AppConfig::BOOKS_DIR) + "/" + backup;
+                String lower = backup;
+                lower.toLowerCase();
+                if (lower.endsWith(".txt.bak")) backups.push_back(backup);
+            }
+            recoveryEntry.close();
+            recoveryEntry = recoveryDir.openNextFile();
+        }
+    }
+    recoveryDir.close();
+    for (const String& backup : backups) {
+        String original = backup.substring(0, backup.length() - 4);
+        if (!_fs->exists(original)) _fs->rename(backup, original);
+        else _fs->remove(backup);
+    }
+
     File dir = _fs->open(AppConfig::BOOKS_DIR, FILE_READ);
     if (!dir || !dir.isDirectory()) return books;
 
