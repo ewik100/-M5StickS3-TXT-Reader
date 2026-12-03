@@ -155,7 +155,7 @@ void drawLibraryScreen() {
         return;
     }
 
-    const int visible = min(4, max(1, (h - 78) / 42));
+    const int visible = min(4, max(1, (h - 68) / 42));
     const int top = 50;
     const int rowH = min(38, max(31, (h - 78) / visible - 4));
     const int gap = 4;
