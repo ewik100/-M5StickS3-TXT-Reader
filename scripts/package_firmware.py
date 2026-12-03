@@ -1,19 +1,29 @@
 #!/usr/bin/env python3
-"""Package StickS3 app-only and full-flash images from PlatformIO outputs."""
+"""Package and validate StickS3 app-only and full-flash images."""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import shutil
 import zipfile
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 FLASH_SIZE = 8 * 1024 * 1024
+APP_PARTITION_SIZE = 3 * 1024 * 1024
 OFFSETS = {
     "bootloader.bin": 0x0000,
     "partitions.bin": 0x8000,
     "firmware.bin": 0x10000,
 }
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def main() -> None:
@@ -31,25 +41,45 @@ def main() -> None:
     if missing:
         raise SystemExit("Missing build outputs:\n" + "\n".join(missing))
 
-    firmware = sources["firmware.bin"].read_bytes()
-    if len(firmware) > 0x300000:
-        raise SystemExit(f"App image is too large for the 3 MiB app partition: {len(firmware)} bytes")
-    if not firmware or firmware[0] != 0xE9:
+    data = {name: path.read_bytes() for name, path in sources.items()}
+    for name, blob in data.items():
+        if not blob:
+            raise SystemExit(f"{name} is empty")
+    if data["bootloader.bin"][0] != 0xE9:
+        raise SystemExit("bootloader.bin does not have the expected ESP image magic byte 0xE9")
+    firmware = data["firmware.bin"]
+    if firmware[0] != 0xE9:
         raise SystemExit("firmware.bin does not have the expected ESP image magic byte 0xE9")
+    if len(firmware) > APP_PARTITION_SIZE:
+        raise SystemExit(
+            f"App image is too large for the 3 MiB app partition: {len(firmware)} bytes"
+        )
+    if len(data["bootloader.bin"]) > 0x8000:
+        raise SystemExit("bootloader.bin overlaps the partition table at 0x8000")
+    if len(data["partitions.bin"]) > 0x8000:
+        raise SystemExit("partitions.bin is larger than its reserved 0x8000-byte region")
 
     image = bytearray(b"\xFF") * FLASH_SIZE
     for name, offset in OFFSETS.items():
-        data = sources[name].read_bytes()
-        end = offset + len(data)
+        blob = data[name]
+        end = offset + len(blob)
         if end > FLASH_SIZE:
             raise SystemExit(f"{name} extends past 8 MiB flash")
-        image[offset:end] = data
+        image[offset:end] = blob
         shutil.copy2(sources[name], out_dir / name)
 
     full_name = f"M5StickS3-TXT-Reader-v{VERSION}-full-8MB.bin"
     app_name = f"M5StickS3-TXT-Reader-v{VERSION}-M5Launcher.bin"
-    (out_dir / full_name).write_bytes(image)
-    shutil.copy2(sources["firmware.bin"], out_dir / app_name)
+    full_path = out_dir / full_name
+    app_path = out_dir / app_name
+    full_path.write_bytes(image)
+    shutil.copy2(sources["firmware.bin"], app_path)
+
+    if full_path.stat().st_size != FLASH_SIZE:
+        raise SystemExit("Full flash image is not exactly 8 MiB")
+    if app_path.read_bytes()[0] != 0xE9:
+        raise SystemExit("Packaged M5Launcher image failed its ESP image check")
+
     (out_dir / "flash-layout.txt").write_text(
         f"M5StickS3 TXT Reader v{VERSION} — flash layout\n"
         "Target: ESP32-S3-PICO-1-N8R8 / 8 MiB Flash\n"
@@ -61,15 +91,22 @@ def main() -> None:
         encoding="utf-8",
     )
 
+    checksums = out_dir / "SHA256SUMS.txt"
+    checksums.write_text(
+        "".join(f"{sha256(path)}  {path.name}\n" for path in (app_path, full_path)),
+        encoding="ascii",
+    )
+
     archive = out_dir / f"M5StickS3-TXT-Reader-v{VERSION}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         for path in sorted(out_dir.iterdir()):
             if path.is_file() and path != archive:
                 zf.write(path, arcname=path.name)
 
-    print(f"Created {out_dir / full_name} ({FLASH_SIZE} bytes)")
-    print(f"Created {out_dir / app_name} ({len(firmware)} bytes)")
-    print(f"Created {archive}")
+    print(f"Validated app image: {app_path} ({app_path.stat().st_size} bytes)")
+    print(f"Validated full image: {full_path} ({full_path.stat().st_size} bytes)")
+    print(f"Created checksums: {checksums}")
+    print(f"Created archive: {archive}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+<title id="title">M5StickS3 TXT Reader 1.2.0 interface preview</title>
+<desc id="desc">Conceptual preview of the device library, paper reading screen, empty state, and Wi-Fi web library.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#081321"/><stop offset="1" stop-color="#12243a"/></linearGradient>
+  <linearGradient id="mint" x2="1" y2="1"><stop stop-color="#68e0c2"/><stop offset="1" stop-color="#77a9ff"/></linearGradient>
+  <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#172941"/><stop offset="1" stop-color="#101c2d"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<rect width="1280" height="720" fill="url(#bg)"/>
+<circle cx="1050" cy="0" r="340" fill="#284a70" opacity=".22" filter="url(#shadow)"/>
+<text x="54" y="58" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="750">M5StickS3 TXT Reader</text>
+<text x="55" y="87" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="14">VERSION 1.2.0 · INTERFACE PREVIEW</text>
+<rect x="1100" y="39" width="124" height="34" rx="17" fill="#163a3a" stroke="#347866"/>
+<circle cx="1118" cy="56" r="4" fill="#68e0c2"/>
+<text x="1130" y="61" fill="#a5efde" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="700">ESP32-S3</text>
+
+<!-- Device 1: library -->
+<g transform="translate(52 140)">
+  <rect x="0" y="0" width="190" height="365" rx="30" fill="#02070e" stroke="#49617c" stroke-width="2"/>
+  <rect x="11" y="20" width="168" height="320" rx="17" fill="#0861"/>
+  <rect x="77" y="8" width="36" height="4" rx="2" fill="#31445b"/>
+  <rect x="11" y="20" width="168" height="59" rx="15" fill="#10A3"/>
+  <text x="24" y="43" fill="#5fefce" font-family="Arial,sans-serif" font-size="11" font-weight="700">TXT READER</text>
+  <text x="24" y="65" fill="#a3b8cc" font-family="Arial,sans-serif" font-size="10">БИБЛИОТЕКА</text>
+  <text x="145" y="54" fill="#f2f6ff" font-family="Arial,sans-serif" font-size="10" text-anchor="end">1 WI-FI</text>
+  <rect x="20" y="89" width="150" height="45" rx="9" fill="#1927"/>
+  <rect x="20" y="89" width="4" height="45" rx="2" fill="#5fefce"/>
+  <rect x="30" y="99" width="27" height="25" rx="5" fill="#0861"/>
+  <text x="43.5" y="114" fill="#68e0c2" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700">TXT</text>
+  <text x="63" y="107" fill="#68e0c2" font-family="Arial,sans-serif" font-size="10" font-weight="700">Пилот-истребитель</text>
+  <text x="63" y="124" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">248 KB</text>
+  <circle cx="160" cy="111" r="3" fill="#68e0c2"/>
+  <rect x="20" y="140" width="150" height="45" rx="9" fill="#10A3"/>
+  <rect x="30" y="150" width="27" height="25" rx="5" fill="#0861"/>
+  <text x="43.5" y="165" fill="#68e0c2" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700">TXT</text>
+  <text x="63" y="158" fill="#f2f6ff" font-family="Arial,sans-serif" font-size="10">Рассказы</text>
+  <text x="63" y="175" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">36 KB</text>
+  <rect x="20" y="191" width="150" height="45" rx="9" fill="#10A3"/>
+  <rect x="30" y="201" width="27" height="25" rx="5" fill="#0861"/>
+  <text x="43.5" y="216" fill="#68e0c2" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700">TXT</text>
+  <text x="63" y="209" fill="#f2f6ff" font-family="Arial,sans-serif" font-size="10">История авиации</text>
+  <text x="63" y="226" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">512 KB</text>
+  <rect x="11" y="310" width="168" height="30" rx="0" fill="#10A3"/>
+  <text x="23" y="329" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">A  ВЫБРАТЬ   B  ОТКРЫТЬ</text>
+  <circle cx="95" cy="351" r="3" fill="#273c53"/>
+</g>
+<text x="147" y="535" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="17" text-anchor="middle" font-weight="650">Библиотека</text>
+<text x="147" y="559" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="12" text-anchor="middle">Карточки и выделение книги</text>
+
+<!-- Device 2: reader -->
+<g transform="translate(280 140)">
+  <rect x="0" y="0" width="190" height="365" rx="30" fill="#02070e" stroke="#49617c" stroke-width="2"/>
+  <rect x="11" y="20" width="168" height="320" rx="17" fill="#0861"/>
+  <rect x="77" y="8" width="36" height="4" rx="2" fill="#31445b"/>
+  <rect x="11" y="20" width="168" height="61" rx="15" fill="#10A3"/>
+  <text x="24" y="44" fill="#68e0c2" font-family="Arial,sans-serif" font-size="10" font-weight="700">Пилот-истребитель</text>
+  <text x="24" y="64" fill="#9d3a" font-family="Arial,sans-serif" font-size="10">7 / 124</text>
+  <rect x="21" y="73" width="148" height="3" rx="2" fill="#2948"/>
+  <rect x="21" y="73" width="29" height="3" rx="2" fill="#68e0c2"/>
+  <rect x="18" y="89" width="154" height="214" rx="9" fill="#EF5D"/>
+  <rect x="18" y="89" width="154" height="214" rx="9" fill="none" stroke="#D6B6"/>
+  <text x="29" y="112" fill="#18c3" font-family="Georgia,serif" font-size="10">Глава третья</text>
+  <text x="29" y="139" fill="#18c3" font-family="Georgia,serif" font-size="10">В тот день он впервые</text>
+  <text x="29" y="157" fill="#18c3" font-family="Georgia,serif" font-size="10">увидел аэродром и</text>
+  <text x="29" y="175" fill="#18c3" font-family="Georgia,serif" font-size="10">понял, что мечта о</text>
+  <text x="29" y="193" fill="#18c3" font-family="Georgia,serif" font-size="10">полётах стала ближе.</text>
+  <text x="29" y="229" fill="#18c3" font-family="Georgia,serif" font-size="10">Ветер шевелил траву,</text>
+  <text x="29" y="247" fill="#18c3" font-family="Georgia,serif" font-size="10">а над полосой сияло</text>
+  <text x="29" y="265" fill="#18c3" font-family="Georgia,serif" font-size="10">чистое утреннее небо.</text>
+  <rect x="11" y="310" width="168" height="30" fill="#10A3"/>
+  <text x="23" y="329" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">A  СЛЕД.   B  НАЗАД</text>
+  <circle cx="95" cy="351" r="3" fill="#273c53"/>
+</g>
+<text x="375" y="535" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="17" text-anchor="middle" font-weight="650">Режим чтения</text>
+<text x="375" y="559" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="12" text-anchor="middle">Тёплый фон и прогресс страницы</text>
+
+<!-- Device 3: empty library -->
+<g transform="translate(508 140)">
+  <rect x="0" y="0" width="190" height="365" rx="30" fill="#02070e" stroke="#49617c" stroke-width="2"/>
+  <rect x="11" y="20" width="168" height="320" rx="17" fill="#0861"/>
+  <rect x="77" y="8" width="36" height="4" rx="2" fill="#31445b"/>
+  <rect x="11" y="20" width="168" height="59" rx="15" fill="#10A3"/>
+  <text x="24" y="43" fill="#68e0c2" font-family="Arial,sans-serif" font-size="11" font-weight="700">TXT READER</text>
+  <text x="24" y="65" fill="#a3b8cc" font-family="Arial,sans-serif" font-size="10">БИБЛИОТЕКА</text>
+  <rect x="20" y="91" width="150" height="208" rx="12" fill="#10A3"/>
+  <circle cx="95" cy="142" r="19" fill="#1927"/>
+  <text x="95" y="149" fill="#68e0c2" text-anchor="middle" font-family="Arial,sans-serif" font-size="22">+</text>
+  <text x="95" y="184" fill="#f2f6ff" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700">Пока нет книг</text>
+  <text x="95" y="212" fill="#9d3a" text-anchor="middle" font-family="Arial,sans-serif" font-size="9">Подключитесь к Wi-Fi</text>
+  <text x="95" y="232" fill="#68e0c2" text-anchor="middle" font-family="Arial,sans-serif" font-size="10">StickS3-Reader</text>
+  <text x="95" y="252" fill="#9d3a" text-anchor="middle" font-family="Arial,sans-serif" font-size="9">192.168.4.1</text>
+  <rect x="11" y="310" width="168" height="30" fill="#10A3"/>
+  <text x="23" y="329" fill="#9d3a" font-family="Arial,sans-serif" font-size="9">A  ОБНОВИТЬ</text>
+  <circle cx="95" cy="351" r="3" fill="#273c53"/>
+</g>
+<text x="603" y="535" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="17" text-anchor="middle" font-weight="650">Пустая библиотека</text>
+<text x="603" y="559" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="12" text-anchor="middle">Адрес подключения показан на экране</text>
+
+<!-- Web panel -->
+<g transform="translate(742 139)">
+  <rect x="0" y="0" width="482" height="437" rx="24" fill="url(#panel)" stroke="#29415d" stroke-width="1.5"/>
+  <rect x="0" y="0" width="482" height="73" rx="24" fill="#14253a"/>
+  <rect x="0" y="48" width="482" height="25" fill="#14253a"/>
+  <rect x="20" y="17" width="39" height="39" rx="12" fill="url(#mint)"/>
+  <text x="39.5" y="42" fill="#071321" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="900">TXT</text>
+  <text x="73" y="36" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700">M5 TXT Reader</text>
+  <text x="73" y="54" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="11">Библиотека устройства StickS3</text>
+  <rect x="359" y="24" width="104" height="27" rx="13.5" fill="#173c39" stroke="#376c61"/>
+  <circle cx="373" cy="37.5" r="3.5" fill="#68e0c2"/>
+  <text x="383" y="41" fill="#a5efde" font-family="Arial,sans-serif" font-size="10">1 подключён</text>
+
+  <rect x="18" y="91" width="446" height="150" rx="16" fill="#112239" stroke="#29415d"/>
+  <text x="38" y="120" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700">Добавить книги</text>
+  <text x="38" y="141" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="11">Текстовые файлы UTF-8 · .txt · до 1 МБ</text>
+  <rect x="38" y="155" width="406" height="66" rx="13" fill="#0b1727" stroke="#46617f" stroke-dasharray="6 5"/>
+  <text x="241" y="181" fill="#f2f6ff" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="650">Перетащите TXT сюда</text>
+  <rect x="177" y="190" width="128" height="24" rx="9" fill="url(#mint)"/>
+  <text x="241" y="206" fill="#071321" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700">Выбрать файлы</text>
+
+  <rect x="18" y="258" width="446" height="159" rx="16" fill="#112239" stroke="#29415d"/>
+  <text x="38" y="286" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="15" font-weight="700">Моя библиотека</text>
+  <text x="38" y="305" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="10">3 книги · внутренняя память</text>
+  <rect x="38" y="319" width="406" height="1" fill="#263a52"/>
+  <g font-family="Inter,Arial,sans-serif">
+    <rect x="39" y="332" width="32" height="35" rx="7" fill="#274d6a"/>
+    <text x="55" y="354" fill="#68e0c2" font-size="10" text-anchor="middle">▤</text>
+    <text x="83" y="345" fill="#f2f6ff" font-size="11" font-weight="650">Пилот-истребитель</text>
+    <text x="83" y="361" fill="#91a5bd" font-size="10">248 КБ</text>
+    <rect x="320" y="338" width="66" height="25" rx="8" fill="#203550"/>
+    <text x="353" y="354" text-anchor="middle" fill="#f2f6ff" font-size="9">Открыть</text>
+    <rect x="393" y="338" width="31" height="25" rx="8" fill="#3a2330"/>
+    <text x="408.5" y="355" text-anchor="middle" fill="#ffabb4" font-size="14">×</text>
+  </g>
+  <text x="38" y="393" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="10">Загрузка с телефона или компьютера по Wi-Fi</text>
+</g>
+<text x="983" y="615" fill="#f2f6ff" font-family="Inter,Arial,sans-serif" font-size="18" text-anchor="middle" font-weight="650">Веб-панель управления</text>
+<text x="983" y="640" fill="#91a5bd" font-family="Inter,Arial,sans-serif" font-size="12" text-anchor="middle">Загрузка · список · открытие · удаление книг</text>
+<text x="54" y="680" fill="#6f859e" font-family="Inter,Arial,sans-serif" font-size="11">Макет интерфейса для демонстрации. Точные отступы могут отличаться на физическом дисплее.</text>
+</svg>
