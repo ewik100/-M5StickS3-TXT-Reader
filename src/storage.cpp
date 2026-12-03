@@ -8,6 +8,12 @@
 BookStorage Storage;
 static Preferences prefs;
 
+static bool hasTxtExtension(const String& value) {
+    String lower = value;
+    lower.toLowerCase();
+    return lower.endsWith(".txt");
+}
+
 bool BookStorage::begin() {
     if (!LittleFS.begin(false)) {
         Serial.println("LittleFS mount failed; trying format once...");
@@ -65,7 +71,7 @@ std::vector<BookInfo> BookStorage::listBooks() {
         if (!entry.isDirectory()) {
             String path = String(entry.name());
             if (!path.startsWith("/")) path = String(AppConfig::BOOKS_DIR) + "/" + path;
-            if (path.endsWith(".txt") || path.endsWith(".TXT")) {
+            if hasTxtExtension(path) {
                 BookInfo info;
                 info.path = path;
                 int slash = path.lastIndexOf('/');
@@ -100,7 +106,7 @@ bool BookStorage::exists(const String& path) {
 bool BookStorage::removeBook(const String& path) {
     if (!_fs || !path.startsWith(String(AppConfig::BOOKS_DIR) + "/") ||
         path.indexOf("..") >= 0 || path.indexOf('\\') >= 0 ||
-        (!path.endsWith(".txt") && !path.endsWith(".TXT"))) return false;
+        !hasTxtExtension(path)) return false;
     return _fs->remove(path);
 }
 
@@ -138,7 +144,7 @@ String BookStorage::safeBookPath(const String& incomingName) {
             clean += static_cast<char>(c); // Preserve UTF-8 bytes in Cyrillic filenames.
         }
     }
-    if (!clean.endsWith(".txt") && !clean.endsWith(".TXT")) clean += ".txt";
+    if (!hasTxtExtension(clean)) clean += ".txt";
     if (clean.length() > 80) clean = clean.substring(0, 76) + ".txt";
     return String(AppConfig::BOOKS_DIR) + "/" + clean;
 }
