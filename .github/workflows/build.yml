@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -19,29 +19,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Reassemble, verify and extract source
-        shell: bash
-        run: |
-          cat source_bundle/*.part | base64 --decode > M5StickS3-TXT-Reader-source.tar.xz
-          echo "f80c0878b95d5ba1a15ab01e02a288dcf63781b564109223bfd188c5c4951f50  M5StickS3-TXT-Reader-source.tar.xz" | sha256sum --check
-          tar -xJf M5StickS3-TXT-Reader-source.tar.xz -C .
-
-      - name: Fix duplicate version macro
-        run: sed -i '/-DAPP_VERSION=/d' platformio.ini
-
-      - name: Publish readable source files to repository
-        continue-on-error: true
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f .gitignore LICENSE README.md platformio.ini partitions_8mb.csv include src scripts
-          if git diff --cached --quiet; then
-            echo "Source files already published."
-          else
-            git commit -m "chore: publish readable source tree [skip ci]"
-            git push origin HEAD:main
-          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -60,7 +37,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: M5StickS3-TXT-Reader-v1.0.0
+          name: M5StickS3-TXT-Reader-v1.1.0
           path: dist/*
           if-no-files-found: error
           compression-level: 0
