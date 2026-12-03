@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -29,6 +29,19 @@ jobs:
 
       - name: Fix duplicate version macro
         run: sed -i '/-DAPP_VERSION=/d' platformio.ini
+
+      - name: Publish readable source files to repository
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .gitignore LICENSE README.md platformio.ini partitions_8mb.csv include src scripts
+          if git diff --cached --quiet; then
+            echo "Source files already published."
+          else
+            git commit -m "chore: publish readable source tree [skip ci]"
+            git push origin HEAD:main
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
