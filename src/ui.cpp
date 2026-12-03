@@ -40,9 +40,7 @@ static void drawHeader(const char* section, const String& rightLabel) {
     M5.Display.setTextColor(AppConfig::UI_MUTED);
     M5.Display.drawString(section, 8, 25);
     M5.Display.setTextColor(AppConfig::UI_TEXT);
-    M5.Display.setTextDatum(TR_DATUM);
-    M5.Display.drawString(rightLabel, w - 8, 14);
-    M5.Display.setTextDatum(TL_DATUM);
+    M5.Display.drawString(rightLabel, w - 8 - M5.Display.textWidth(rightLabel), 14);
 }
 
 static void drawFooter(const String& label) {
@@ -63,7 +61,7 @@ void drawSplashScreen() {
     M5.Display.fillRoundRect(w / 2 - 49, h / 2 - 60, 98, 116, 18, AppConfig::UI_PANEL);
     M5.Display.fillRoundRect(w / 2 - 39, h / 2 - 49, 78, 82, 12, AppConfig::UI_PANEL_ALT);
     M5.Display.setTextColor(AppConfig::UI_ACCENT);
-    M5.Display.drawCentreString("TXT", w / 2, h / 2 - 31, 1);
+    M5.Display.drawCenterString("TXT", w / 2, h / 2 - 31, 1);
     M5.Display.setTextColor(AppConfig::UI_TEXT);
     M5.Display.drawCentreString("Reader", w / 2, h / 2 - 3, 1);
     M5.Display.setTextColor(AppConfig::UI_MUTED);
@@ -186,9 +184,7 @@ void drawLibraryScreen() {
     String count = String(selectedBook + 1) + "/" + String(books.size());
     M5.Display.setTextColor(AppConfig::UI_MUTED);
     M5.Display.setTextSize(0.62f);
-    M5.Display.setTextDatum(TR_DATUM);
-    M5.Display.drawString(count, w - 9, h - 31);
-    M5.Display.setTextDatum(TL_DATUM);
+    M5.Display.drawString(count, w - 9 - M5.Display.textWidth(count), h - 31);
     M5.Display.setTextSize(1);
     drawFooter("A  ВЫБРАТЬ     B  ОТКРЫТЬ");
 }
