@@ -27,6 +27,9 @@ jobs:
           echo "f80c0878b95d5ba1a15ab01e02a288dcf63781b564109223bfd188c5c4951f50  M5StickS3-TXT-Reader-source.tar.xz" | sha256sum --check
           tar -xJf M5StickS3-TXT-Reader-source.tar.xz -C .
 
+      - name: Fix duplicate version macro
+        run: sed -i '/-DAPP_VERSION=/d' platformio.ini
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
