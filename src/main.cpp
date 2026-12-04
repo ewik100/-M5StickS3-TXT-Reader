@@ -69,8 +69,8 @@ void loop() {
                 Reader.close();
                 returnToLibrary();
             } else {
-                const bool enabled = toggleWiFi();
-                showNotice("Wi-Fi", enabled ? "Сеть включена" : "Сеть отключена", AppConfig::UI_ACCENT);
+                toggleWiFi();
+                drawLibraryScreen();
             }
         }
     } else if (keyBTracking) {
