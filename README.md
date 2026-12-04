@@ -44,7 +44,7 @@ StickS3 has no built-in microSD slot. External storage requires a compatible SPI
 | MOSI | 6 |
 | CS | 7 |
 
-The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, the internal Flash library remains available. When both are mounted, the reader combines TXT files from the internal library and scans the external card for TXT files in its root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in /books.
+The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, the internal Flash library remains available. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in /books.
 
 The SD card/module must be electrically compatible with the StickS3 interface. Do not connect a bare SD card directly to GPIO. For board pin references, see the official [M5Stack StickS3 documentation](https://docs.m5stack.com/en/core/StickS3).
 
