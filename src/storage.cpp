@@ -94,12 +94,13 @@ std::vector<BookInfo> BookStorage::listBooks() {
   dir.close();
  };
  scan(_flashFS,""); scan(_sdFS,"/sd");
- // Also discover TXT files stored directly on the card or in user folders.
+ // Discover TXT files in the root and user folders of both filesystems.
  // /books is already scanned above and is skipped here to avoid duplicates.
- if (_sdFS) {
+ auto scanOtherFolders = [&](fs::FS* filesystem,const String& prefix) {
+  if (!filesystem) return;
   std::function<void(const String&,uint8_t)> walk = [&](const String& folder,uint8_t depth) {
    if (depth>4) return;
-   File dir=_sdFS->open(folder,FILE_READ);
+   File dir=filesystem->open(folder,FILE_READ);
    if (!dir || !dir.isDirectory()) { dir.close(); return; }
    File entry=dir.openNextFile();
    while(entry) {
@@ -113,7 +114,7 @@ std::vector<BookInfo> BookStorage::listBooks() {
      if(physical != String(AppConfig::BOOKS_DIR) && !itemName.startsWith("."))
       walk(physical,depth+1);
     } else if(hasTxtExtension(physical)) {
-     String virtualPath="/sd"+physical;
+     String virtualPath=prefix+physical;
      int slash=virtualPath.lastIndexOf('/');
      String filename=slash>=0?virtualPath.substring(slash+1):virtualPath;
      int dot=filename.lastIndexOf('.');
@@ -126,7 +127,9 @@ std::vector<BookInfo> BookStorage::listBooks() {
    dir.close();
   };
   walk("/",0);
- }
+ };
+ scanOtherFolders(_flashFS,"");
+ scanOtherFolders(_sdFS,"/sd");
  std::sort(books.begin(),books.end(),[](const BookInfo&a,const BookInfo&b){
   int cmp=a.title.compareTo(b.title); return cmp==0?a.path<b.path:cmp<0;
  });
@@ -136,8 +139,8 @@ bool BookStorage::exists(const String& path) {
  fs::FS* f=fsForPath(path); return f && f->exists(physicalPath(path));
 }
 bool BookStorage::removeBook(const String& path) {
- bool internal=path.startsWith(String(AppConfig::BOOKS_DIR)+"/");
  bool external=path.startsWith("/sd/");
+ bool internal=path.startsWith("/") && !external;
  if((!internal&&!external)||path.indexOf("..")>=0||path.indexOf('\\')>=0||!hasTxtExtension(path)) return false;
  fs::FS* f=fsForPath(path); return f && f->remove(physicalPath(path));
 }
