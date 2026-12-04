@@ -151,7 +151,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 </section>
 
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.7.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.7.1 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
