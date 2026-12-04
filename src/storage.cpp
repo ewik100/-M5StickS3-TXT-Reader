@@ -6,6 +6,7 @@
 #include <Preferences.h>
 #include <algorithm>
 #include <functional>
+#include <esp_partition.h>
 BookStorage Storage;
 static Preferences prefs;
 
@@ -27,21 +28,27 @@ static String cleanFileName(const String& incomingName) {
  if (clean.length()>80) clean=clean.substring(0,76)+".txt";
  return clean;
 }
+static bool littleFsPartitionIsBlank() {
+ const esp_partition_t* partition = esp_partition_find_first(
+     ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "spiffs");
+ if (!partition) return false;
+ uint8_t header[64];
+ if (esp_partition_read(partition, 0, header, sizeof(header)) != ESP_OK) return false;
+ for (uint8_t value : header) if (value != 0xFF) return false;
+ return true;
+}
+
 bool BookStorage::begin() {
- // Open NVS first to distinguish a first install from a later mount failure.
- // Never auto-format a filesystem that may already contain user books.
+ // Never format an established filesystem. A format is allowed only when
+ // the actual SPIFFS partition header is entirely erased (all 0xFF).
  prefs.begin("txt-reader", false);
- const bool hadPreviousInstall = prefs.isKey("fsReady") ||
-                                 prefs.isKey("lastBook") ||
-                                 prefs.isKey("lastPage");
  bool flashMounted = LittleFS.begin(false);
- if (!flashMounted && !hadPreviousInstall) {
-  Serial.println("First boot: initializing the empty LittleFS partition");
+ if (!flashMounted && littleFsPartitionIsBlank()) {
+  Serial.println("Blank LittleFS partition detected; initializing it once");
   flashMounted = LittleFS.begin(true);
  }
  if (flashMounted) {
   _flashFS = &LittleFS;
-  prefs.putBool("fsReady", true);
   if (!_flashFS->exists(AppConfig::BOOKS_DIR)) _flashFS->mkdir(AppConfig::BOOKS_DIR);
  } else {
   _flashFS = nullptr;
@@ -65,7 +72,7 @@ bool BookStorage::begin() {
  }
  return true;
 }
-fs::FS& BookStorage::fs() { return *_flashFS; }
+fs::FS& BookStorage::fs() { return *(_flashFS ? _flashFS : _sdFS); }
 fs::FS* BookStorage::fsForPath(const String& path) const { return path.startsWith("/sd/") ? _sdFS : _flashFS; }
 String BookStorage::physicalPath(const String& path) const { return path.startsWith("/sd/") ? path.substring(3) : path; }
 bool BookStorage::isUsingSD() const { return _sdFS!=nullptr; }
