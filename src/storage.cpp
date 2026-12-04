@@ -29,8 +29,8 @@ static String cleanFileName(const String& incomingName) {
 }
 bool BookStorage::begin() {
  if (!LittleFS.begin(false)) {
-  Serial.println("LittleFS mount failed; trying format once...");
-  if (!LittleFS.begin(true)) { Serial.println("LittleFS unavailable"); return false; }
+  Serial.println("LittleFS mount failed; refusing automatic format to protect stored books");
+  return false;
  }
  _flashFS=&LittleFS; _sdFS=nullptr;
  // StickS3 Hat2 SPI bus: SCK=5, MISO=4, MOSI=6, CS=7.
@@ -54,87 +54,75 @@ String BookStorage::storageName() const { return _sdFS ? "Flash + microSD" : "Fl
 
 std::vector<BookInfo> BookStorage::listBooks() {
  std::vector<BookInfo> books;
- auto scan=[&](fs::FS* filesystem,const String& prefix) {
+ auto scanFilesystem = [&](fs::FS* filesystem, const String& prefix) {
   if (!filesystem) return;
-  const String root=AppConfig::BOOKS_DIR;
-  std::vector<String> backups;
-  File recovery=filesystem->open(root,FILE_READ);
-  if (recovery && recovery.isDirectory()) {
-   File item=recovery.openNextFile();
-   while(item) {
-    if(!item.isDirectory()) {
-     String p=String(item.name()); if(!p.startsWith("/")) p=root+"/"+p;
-     String low=p; low.toLowerCase(); if(low.endsWith(".txt.bak")) backups.push_back(p);
+  std::function<void(const String&, uint8_t)> walk = [&](const String& folder, uint8_t depth) {
+   if (depth > 4) return;
+
+   // Recover an interrupted atomic upload before listing this directory.
+   std::vector<String> backups;
+   File recovery = filesystem->open(folder, FILE_READ);
+   if (!recovery || !recovery.isDirectory()) { recovery.close(); return; }
+   File recoveryEntry = recovery.openNextFile();
+   while (recoveryEntry) {
+    if (!recoveryEntry.isDirectory()) {
+     String p = String(recoveryEntry.name());
+     if (!p.startsWith("/")) p = (folder == "/" ? "/" : folder + "/") + p;
+     String lower = p; lower.toLowerCase();
+     if (lower.endsWith(".txt.bak")) backups.push_back(p);
     }
-    item.close(); item=recovery.openNextFile();
+    recoveryEntry.close();
+    recoveryEntry = recovery.openNextFile();
    }
-  }
-  recovery.close();
-  for(const String& backup:backups) {
-   String original=backup.substring(0,backup.length()-4);
-   if(!filesystem->exists(original)) filesystem->rename(backup,original);
-   else filesystem->remove(backup);
-  }
-  File dir=filesystem->open(root,FILE_READ);
-  if(!dir || !dir.isDirectory()) { dir.close(); return; }
-  File entry=dir.openNextFile();
-  while(entry) {
-   if(!entry.isDirectory()) {
-    String p=String(entry.name()); if(!p.startsWith("/")) p=root+"/"+p;
-    if(hasTxtExtension(p)) {
-     String virtualPath=prefix+p; int slash=virtualPath.lastIndexOf('/');
-     String filename=slash>=0?virtualPath.substring(slash+1):virtualPath;
-     int dot=filename.lastIndexOf('.');
-     BookInfo info; info.path=virtualPath; info.title=dot>0?filename.substring(0,dot):filename;
-     info.size=entry.size(); books.push_back(info);
-    }
+   recovery.close();
+   for (const String& backup : backups) {
+    String original = backup.substring(0, backup.length() - 4);
+    if (!filesystem->exists(original)) filesystem->rename(backup, original);
+    else filesystem->remove(backup);
    }
-   entry.close(); entry=dir.openNextFile();
-  }
-  dir.close();
- };
- scan(_flashFS,""); scan(_sdFS,"/sd");
- // Discover TXT files in the root and user folders of both filesystems.
- // /books is already scanned above and is skipped here to avoid duplicates.
- auto scanOtherFolders = [&](fs::FS* filesystem,const String& prefix) {
-  if (!filesystem) return;
-  std::function<void(const String&,uint8_t)> walk = [&](const String& folder,uint8_t depth) {
-   if (depth>4) return;
-   File dir=filesystem->open(folder,FILE_READ);
+
+   File dir = filesystem->open(folder, FILE_READ);
    if (!dir || !dir.isDirectory()) { dir.close(); return; }
-   File entry=dir.openNextFile();
-   while(entry) {
-    String itemName=String(entry.name());
-    String physical=itemName;
-    if(!physical.startsWith("/")) physical=(folder=="/" ? "/" : folder+"/")+itemName;
-    bool isDir=entry.isDirectory();
-    size_t fileSize=entry.size();
+   File entry = dir.openNextFile();
+   while (entry) {
+    String itemName = String(entry.name());
+    String physical = itemName;
+    if (!physical.startsWith("/"))
+     physical = (folder == "/" ? "/" : folder + "/") + itemName;
+    const bool isDirectory = entry.isDirectory();
+    const size_t fileSize = entry.size();
     entry.close();
-    if(isDir) {
-     if(physical != String(AppConfig::BOOKS_DIR) && !itemName.startsWith("."))
-      walk(physical,depth+1);
-    } else if(hasTxtExtension(physical)) {
-     String virtualPath=prefix+physical;
-     int slash=virtualPath.lastIndexOf('/');
-     String filename=slash>=0?virtualPath.substring(slash+1):virtualPath;
-     int dot=filename.lastIndexOf('.');
-     BookInfo info; info.path=virtualPath;
-     info.title=dot>0?filename.substring(0,dot):filename;
-     info.size=fileSize; books.push_back(info);
+
+    if (isDirectory) {
+     if (depth < 4 && !itemName.startsWith("."))
+      walk(physical, static_cast<uint8_t>(depth + 1));
+    } else if (hasTxtExtension(physical)) {
+     String virtualPath = prefix + physical;
+     const int slash = virtualPath.lastIndexOf('/');
+     String filename = slash >= 0 ? virtualPath.substring(slash + 1) : virtualPath;
+     const int dot = filename.lastIndexOf('.');
+     BookInfo info;
+     info.path = virtualPath;
+     info.title = dot > 0 ? filename.substring(0, dot) : filename;
+     info.size = fileSize;
+     books.push_back(info);
     }
-    entry=dir.openNextFile();
+    entry = dir.openNextFile();
    }
    dir.close();
   };
-  walk("/",0);
+  walk("/", 0);
  };
- scanOtherFolders(_flashFS,"");
- scanOtherFolders(_sdFS,"/sd");
- std::sort(books.begin(),books.end(),[](const BookInfo&a,const BookInfo&b){
-  int cmp=a.title.compareTo(b.title); return cmp==0?a.path<b.path:cmp<0;
+
+ scanFilesystem(_flashFS, "");
+ scanFilesystem(_sdFS, "/sd");
+ std::sort(books.begin(), books.end(), [](const BookInfo& a, const BookInfo& b) {
+  const int cmp = a.title.compareTo(b.title);
+  return cmp == 0 ? a.path < b.path : cmp < 0;
  });
  return books;
 }
+
 bool BookStorage::exists(const String& path) {
  fs::FS* f=fsForPath(path); return f && f->exists(physicalPath(path));
 }
