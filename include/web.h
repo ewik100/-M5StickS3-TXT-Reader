@@ -7,3 +7,4 @@ void handleWebServer();
 bool takePendingBook(String& path);
 uint8_t connectedClients();
 bool toggleWiFi();
+bool wifiIsEnabled();
