@@ -569,9 +569,10 @@ void startWiFiAndWeb() {
         uploadRequestFailed = false;
         uploadRequestSuccessCount = 0;
         uploadFailed = false;
-        String body = String("{\\"ok\\":") + (failed ? "false" : "true") +
-                      ",\\"uploaded\\":" + String(uploaded);
-        if (failed) body += ",\\"error\\":\\"Один или несколько файлов не загружены: проверьте формат, размер и свободную память\\"";
+        String body = String(R"({"ok":)") + (failed ? "false" : "true") +
+                      R"(,"uploaded":)" + String(uploaded);
+        if (failed) body += String(R"(,"error":")") +
+                            jsonEscape("Один или несколько файлов не загружены: проверьте формат, размер и свободную память") + "\"";
         body += "}";
         server.send(failed ? 400 : 200, "application/json; charset=utf-8", body);
     }, handleUploadStream);
