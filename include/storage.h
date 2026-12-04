@@ -18,7 +18,7 @@ public:
  bool saveLastBook(const String& path, uint32_t page);
  String lastBook() const;
  uint32_t lastPage() const;
- static String safeBookPath(const String& incomingName, bool external = false);
+ String safeBookPath(const String& incomingName, bool external = false);
 private:
  fs::FS* _flashFS = nullptr;
  fs::FS* _sdFS = nullptr;
