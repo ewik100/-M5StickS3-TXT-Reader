@@ -1,6 +1,6 @@
 # M5StickS3 TXT Reader
 
-**Version:** 1.4.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
+**Version:** 1.5.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
 A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
 
@@ -8,7 +8,14 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 
 ![M5StickS3 TXT Reader interface preview](docs/ui-preview.svg)
 
-## What's new in 1.4.0
+## What's new in 1.5.0
+
+- Persistent screen settings from the web panel: brightness, four text sizes, and warm-paper / dark-page themes.
+- Changing text size recalculates page layout and keeps the current reading position.
+- Fixed a pagination edge case that could create a phantom blank page after a full page ending in a newline.
+- Nested TXT folders are now scanned consistently on both internal Flash and microSD.
+- Removed automatic LittleFS formatting on mount failure to avoid silently erasing books; a failed mount is reported instead.
+- Display settings are stored in a separate NVS namespace and survive restart.
 
 - Redesigned local web panel with responsive cards, live connection/storage status, and library counters.
 - Search books by title; filter by Flash, microSD, or locally saved favorites.
@@ -26,7 +33,7 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 - Upload one or more TXT books from a phone or computer.
 - Browse TXT files from both internal Flash and external microSD in one library.
 - Search, filter, sort, preview, download, open, and delete books from the web panel.
-- Favorites are stored locally in the browser that marked them.
+- Favorites are stored locally in the browser that marked them. Display brightness, text scale, and reader page theme are saved on the device.
 - Remote page navigation and page jump from the phone.
 - UTF-8 / Russian text, pagination, progress indicator, and remembered reading position.
 - Maximum uploaded TXT size: 1 MiB per file.
@@ -62,7 +69,7 @@ python scripts/package_firmware.py --build-dir .pio/build/m5stack-sticks3 --out-
 ```
 
 GitHub Actions creates:
-- `M5StickS3-TXT-Reader-v1.4.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
+- `M5StickS3-TXT-Reader-v1.5.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
 - `M5StickS3-TXT-Reader-v1.4.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
 - A ZIP archive, SHA-256 checksums, and flash-layout notes.
 
