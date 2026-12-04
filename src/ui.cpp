@@ -50,7 +50,7 @@ static void drawFooter(const String& label) {
     const int h = screenH();
     M5.Display.fillRect(0, h - 23, w, 23, AppConfig::UI_PANEL);
     M5.Display.setTextColor(AppConfig::UI_MUTED);
-    M5.Display.setTextSize(0.68f);
+    M5.Display.setTextSize(1.0f);
     M5.Display.drawString(fitText(label, w - 14), 7, h - 17);
     M5.Display.setTextSize(1);
 }
@@ -87,7 +87,7 @@ void showNotice(const String& title, const String& message, uint16_t accent) {
     M5.Display.setTextColor(accent);
     M5.Display.drawString(fitText(title, w - 36), 18, h / 2 - 30);
     M5.Display.setTextColor(AppConfig::UI_TEXT);
-    M5.Display.setTextSize(0.82f);
+    M5.Display.setTextSize(1.0f);
     M5.Display.drawString(fitText(message, w - 36), 18, h / 2 + 2);
     M5.Display.setTextSize(1);
 }
@@ -129,7 +129,6 @@ bool isReaderScreen() { return readerScreen; }
 
 void drawLibraryScreen() {
     readerScreen = false;
-    refreshBookList();
     prepareDisplay();
 
     const int w = screenW();
@@ -180,13 +179,15 @@ void drawLibraryScreen() {
         }
 
         M5.Display.fillRoundRect(14, y + 6, 25, rowH - 12, 5, AppConfig::UI_BG);
-        M5.Display.setTextSize(0.62f);
+        M5.Display.setTextSize(1.0f);
         M5.Display.setTextColor(AppConfig::UI_ACCENT);
         M5.Display.drawCenterString("TXT", 26, y + rowH / 2 - 5, 1);
         M5.Display.setTextSize(1);
 
         M5.Display.setTextColor(selected ? AppConfig::UI_ACCENT : AppConfig::UI_TEXT);
-        M5.Display.drawString(fitText(books[index].title, w - 62), 45, y + 3);
+        M5.Display.setTextSize(1.12f);
+        M5.Display.drawString(fitText(books[index].title, w - 62), 45, y + 2);
+        M5.Display.setTextSize(1.0f);
         M5.Display.setTextColor(AppConfig::UI_MUTED);
         String size = books[index].size < 1024
             ? String(books[index].size) + " B"
@@ -216,7 +217,9 @@ void drawReaderScreen() {
 
     M5.Display.fillRect(0, 0, w, 49, AppConfig::UI_PANEL);
     M5.Display.setTextColor(AppConfig::UI_ACCENT);
-    M5.Display.drawString(fitText(Reader.title(), w - 16), 8, 5);
+    M5.Display.setTextSize(1.08f);
+    M5.Display.drawString(fitText(Reader.title(), w - 16), 8, 4);
+    M5.Display.setTextSize(1.0f);
     M5.Display.setTextColor(AppConfig::UI_MUTED);
     String counter = String(Reader.pageIndex() + 1) + " / " + String(Reader.pageCount());
     M5.Display.drawString(counter, 8, 25);
