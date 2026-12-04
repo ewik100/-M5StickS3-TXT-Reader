@@ -15,7 +15,9 @@ bool TxtReader::open(const String& path) {
     close();
     if (!Storage.exists(path)) return false;
 
-    File file = Storage.fs().open(path, FILE_READ);
+    fs::FS* filesystem = Storage.fsForPath(path);
+    if (!filesystem) return false;
+    File file = filesystem->open(Storage.physicalPath(path), FILE_READ);
     if (!file || file.isDirectory()) return false;
     size_t size = file.size();
     if (size > AppConfig::MAX_BOOK_BYTES) {
