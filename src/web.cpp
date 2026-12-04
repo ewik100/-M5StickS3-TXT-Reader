@@ -18,6 +18,9 @@ static bool uploadRequestFailed = false;
 static bool uploadRequestActive = false;
 static uint16_t uploadRequestSuccessCount = 0;
 static String pendingBookPath;
+static bool wifiEnabled = false;
+static bool wifiShutdownPending = false;
+static uint32_t wifiShutdownAt = 0;
 
 static const char INDEX_HTML[] PROGMEM = R"HTML(
 <!doctype html>
@@ -41,12 +44,12 @@ button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:980px;mar
 .setting input[type=range]{width:100%;accent-color:var(--mint)}
 .setting .select{width:100%}
 @media(max-width:680px){.setting-grid{grid-template-columns:1fr}}
-.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 150px 150px auto;gap:9px;margin:12px 0 14px}.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book{min-width:0;border:1px solid #2b4561;border-radius:15px;padding:13px;background:linear-gradient(150deg,#142940,#102036);display:flex;flex-direction:column;gap:10px}.book-top{display:flex;align-items:flex-start;gap:10px}.cover{width:39px;height:46px;flex:none;border-radius:10px;background:linear-gradient(145deg,#274d6a,#23324d);display:grid;place-items:center;color:var(--mint);font-weight:800;font-size:12px}.info{min-width:0;flex:1}.title{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;font-size:10px;border:1px solid #35516d;color:#aac0d7;background:#1a3048}.badge.sd{color:#9bc0ff;border-color:#3a5b88;background:#172b49}.badge.flash{color:#8cebd6;border-color:#326d64;background:#14332f}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:8px 10px;font-size:11px;flex:1}.favorite{color:var(--amber);background:#382f21;border:1px solid #675333}.empty{text-align:center;padding:30px 10px;color:var(--muted);border:1px dashed #344c65;border-radius:15px;grid-column:1/-1}
+.network-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.network-item{background:#0b1727;border:1px solid #29415d;border-radius:12px;padding:12px;min-width:0}.network-item strong{display:block;overflow-wrap:anywhere;margin-top:5px}.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 150px 150px auto;gap:9px;margin:12px 0 14px}.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book{min-width:0;border:1px solid #2b4561;border-radius:15px;padding:13px;background:linear-gradient(150deg,#142940,#102036);display:flex;flex-direction:column;gap:10px}.book-top{display:flex;align-items:flex-start;gap:10px}.cover{width:39px;height:46px;flex:none;border-radius:10px;background:linear-gradient(145deg,#274d6a,#23324d);display:grid;place-items:center;color:var(--mint);font-weight:800;font-size:12px}.info{min-width:0;flex:1}.title{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;font-size:10px;border:1px solid #35516d;color:#aac0d7;background:#1a3048}.badge.sd{color:#9bc0ff;border-color:#3a5b88;background:#172b49}.badge.flash{color:#8cebd6;border-color:#326d64;background:#14332f}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:8px 10px;font-size:11px;flex:1}.favorite{color:var(--amber);background:#382f21;border:1px solid #675333}.empty{text-align:center;padding:30px 10px;color:var(--muted);border:1px dashed #344c65;border-radius:15px;grid-column:1/-1}
 .footer{margin-top:20px;color:#71859f;font-size:11px;text-align:center}.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;transition:.22s;background:#203550;border:1px solid #426080;border-radius:12px;padding:11px 15px;max-width:90vw;box-shadow:0 10px 30px #0005;font-size:13px;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}input[type=file]{display:none}
 dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b5875;border-radius:18px;padding:0;background:#0d1c2e;color:var(--text);box-shadow:0 25px 90px #0009}dialog::backdrop{background:#020811c9;backdrop-filter:blur(4px)}.modal-head{position:sticky;top:0;background:#14253a;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.modal-head strong{overflow-wrap:anywhere}.preview-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;max-height:65vh;overflow:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e4edf7}.modal-actions{display:flex;gap:7px}
 @media(max-width:680px){.wrap{padding:15px 12px 35px}.top{align-items:flex-start}.brand h1{font-size:18px}.status{font-size:10px;padding:7px 9px}.hero{padding:17px}.hero h2{font-size:19px}.toolbar{grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.book-grid{grid-template-columns:1fr}.reader{grid-template-columns:1fr}.reader-controls{justify-content:flex-start}.card{padding:15px}.stats{gap:7px}.stat{padding:9px}.stat strong{font-size:19px}}
 
-/* 1.6.2 interaction, accessibility and upload reliability pass */
+/* 1.7.0 network controls and offline-storage usability pass */
 :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 ::selection{background:#68e0c255;color:#fff}
 .card{transition:border-color .18s,transform .18s,box-shadow .18s}
@@ -60,7 +63,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 .stat{transition:background .18s,border-color .18s}
 .stat:hover{background:#132a40;border-color:#52718e}
 .setting input[type=range]{cursor:pointer}
-@media(max-width:680px){.setting-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.setting-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.network-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.setting-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat span{font-size:9px}.reader-controls .btn{flex:1}.reader-controls input{flex:1;min-width:55px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
@@ -123,7 +126,17 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
  </div>
  <div id="books" class="book-grid"></div>
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.6.2 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<section class="card" id="networkTab">
+ <div class="card-head"><div><h2>Wi-Fi и сеть</h2><div class="muted">Параметры подключения к локальной сети устройства</div></div><span class="badge" id="wifiState">Проверка…</span></div>
+ <div class="network-grid">
+  <div class="network-item"><span class="label">Имя сети (SSID)</span><strong id="wifiSsid">—</strong></div>
+  <div class="network-item"><span class="label">Пароль Wi-Fi</span><strong id="wifiPassword">—</strong><button class="btn secondary" id="copyWifiPassword" style="margin-top:9px">Копировать пароль</button></div>
+  <div class="network-item"><span class="label">Адрес панели</span><strong id="wifiAddress">192.168.4.1</strong></div>
+ </div>
+ <div class="row" style="margin-top:15px"><button class="btn danger" id="wifiOff">Отключить Wi-Fi на устройстве</button></div>
+ <div class="hint">После отключения веб-панель станет недоступна. Для повторного включения удерживайте кнопку B на M5StickS3 около 1 секунды, находясь в библиотеке. Книги и чтение продолжат работать без Wi-Fi и без microSD.</div>
+</section>
+<div class="footer">M5StickS3 TXT Reader v1.7.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -284,11 +297,14 @@ $('#brightness').addEventListener('change',saveSettings);
 $('#fontScale').addEventListener('change',saveSettings);
 $('#paperTheme').addEventListener('change',saveSettings);
 
+async function loadNetwork(){try{const response=await fetch('/api/network',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();$('#wifiSsid').textContent=data.ssid;$('#wifiPassword').textContent=data.password;$('#wifiAddress').textContent=data.ip;$('#wifiState').textContent=data.enabled?'Включена':'Выключена';$('#wifiOff').disabled=!data.enabled}catch(error){$('#wifiState').textContent='Нет связи'}}
+$('#copyWifiPassword').onclick=async()=>{try{await navigator.clipboard.writeText($('#wifiPassword').textContent);toast('Пароль скопирован')}catch(error){toast('Не удалось скопировать пароль')}};
+$('#wifiOff').onclick=async()=>{if(!confirm('Отключить Wi-Fi на M5StickS3? Для повторного включения удерживайте кнопку B на устройстве.'))return;try{const response=await fetch('/api/wifi/off',{method:'POST'});const data=await response.json();if(!response.ok||!data.ok)throw Error();toast('Wi-Fi отключается…')}catch(error){toast('Не удалось отключить Wi-Fi')}};
 async function updateStatus(){
  try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
  catch(error){$('#status').textContent='● Нет связи'}
 }
-refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
+refresh();updateReader();updateStatus();loadSettings();loadNetwork();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
 </script>
 </body></html>
 )HTML";
@@ -465,7 +481,7 @@ static void sendReaderState() {
     server.send(200, "application/json; charset=utf-8", body);
 }
 
-void startWiFiAndWeb() {
+static void enableWiFiAP() {
     WiFi.mode(WIFI_AP);
     WiFi.setSleep(false);
     IPAddress ip(192, 168, 4, 1);
@@ -474,9 +490,22 @@ void startWiFiAndWeb() {
     WiFi.softAPConfig(ip, gateway, subnet);
     WiFi.softAP(AppConfig::WIFI_SSID, AppConfig::WIFI_PASSWORD,
                 AppConfig::WIFI_CHANNEL, false, AppConfig::WIFI_MAX_CLIENTS);
+    wifiEnabled = true;
+}
 
+void startWiFiAndWeb() {
+    enableWiFiAP();
     server.on("/", HTTP_GET, []() {
         server.send_P(200, "text/html; charset=utf-8", INDEX_HTML);
+    });
+    server.on("/api/network", HTTP_GET, []() {
+        String body = String(R"({"ssid":")") + AppConfig::WIFI_SSID + R"(","password":")" + AppConfig::WIFI_PASSWORD + R"(","ip":")" + AppConfig::WIFI_IP + R"(","enabled":)" + String(wifiEnabled ? "true" : "false") + "}";
+        server.send(200, "application/json; charset=utf-8", body);
+    });
+    server.on("/api/wifi/off", HTTP_POST, []() {
+        server.send(200, "application/json; charset=utf-8", R"({"ok":true})");
+        wifiShutdownPending = true;
+        wifiShutdownAt = millis() + 700;
     });
     server.on("/api/status", HTTP_GET, []() {
         String body = String(R"({"storage":")") + jsonEscape(Storage.storageName()) +
@@ -610,7 +639,23 @@ void startWiFiAndWeb() {
     Serial.println("Web interface: http://192.168.4.1/");
 }
 
-void handleWebServer() { server.handleClient(); }
+void handleWebServer() {
+    if (wifiEnabled) server.handleClient();
+    if (wifiShutdownPending && static_cast<int32_t>(millis() - wifiShutdownAt) >= 0) {
+        wifiShutdownPending = false;
+        WiFi.softAPdisconnect(true);
+        WiFi.mode(WIFI_OFF);
+        wifiEnabled = false;
+        Serial.println("Wi-Fi AP disabled; hold KEY2 in library to re-enable");
+    }
+}
+
+bool toggleWiFi() {
+    wifiShutdownPending = false;
+    if (wifiEnabled) { WiFi.softAPdisconnect(true); WiFi.mode(WIFI_OFF); wifiEnabled = false; }
+    else enableWiFiAP();
+    return wifiEnabled;
+}
 
 bool takePendingBook(String& path) {
     if (pendingBookPath.isEmpty()) return false;
