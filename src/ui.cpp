@@ -35,9 +35,10 @@ static String fitText(String value, int maxWidth) {
 static void drawHeader(const char* section, const String& rightLabel) {
     const int w = screenW();
     M5.Display.fillRect(0, 0, w, 44, AppConfig::UI_PANEL);
-    M5.Display.setTextSize(1);
+    M5.Display.setTextSize(1.15f);
     M5.Display.setTextColor(AppConfig::UI_ACCENT);
-    M5.Display.drawString("TXT READER", 8, 5);
+    M5.Display.drawString("TXT READER", 8, 3);
+    M5.Display.setTextSize(1.0f);
     M5.Display.setTextColor(AppConfig::UI_MUTED);
     M5.Display.drawString(section, 8, 25);
     M5.Display.setTextColor(AppConfig::UI_TEXT);
@@ -100,8 +101,11 @@ void refreshBookList() {
 
 void moveBookSelection(int delta) {
     if (books.empty()) {
-        drawLibraryScreen();
-        return;
+        refreshBookList();
+        if (books.empty()) {
+            drawLibraryScreen();
+            return;
+        }
     }
     selectedBook += delta;
     if (selectedBook < 0) selectedBook = static_cast<int>(books.size()) - 1;
@@ -157,9 +161,9 @@ void drawLibraryScreen() {
         return;
     }
 
-    const int visible = min(4, max(1, (h - 68) / 42));
+    const int visible = min(3, max(1, (h - 68) / 55));
     const int top = 50;
-    const int rowH = min(38, max(31, (h - 78) / visible - 4));
+    const int rowH = min(48, max(40, (h - 78) / visible - 4));
     const int gap = 4;
     int first = selectedBook - visible / 2;
     if (first < 0) first = 0;
@@ -185,7 +189,7 @@ void drawLibraryScreen() {
         M5.Display.setTextSize(1);
 
         M5.Display.setTextColor(selected ? AppConfig::UI_ACCENT : AppConfig::UI_TEXT);
-        M5.Display.setTextSize(1.12f);
+        M5.Display.setTextSize(1.28f);
         M5.Display.drawString(fitText(books[index].title, w - 62), 45, y + 2);
         M5.Display.setTextSize(1.0f);
         M5.Display.setTextColor(AppConfig::UI_MUTED);
