@@ -140,7 +140,7 @@ void drawLibraryScreen() {
     const int h = screenH();
     M5.Display.fillScreen(AppConfig::UI_BG);
 
-    String status = String(connectedClients()) + " WI-FI";
+    String status = wifiIsEnabled() ? String(connectedClients()) + " WI-FI" : "WI-FI OFF";
     drawHeader("БИБЛИОТЕКА", status);
 
     if (books.empty()) {
