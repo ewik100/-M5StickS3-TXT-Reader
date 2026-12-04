@@ -28,21 +28,41 @@ static String cleanFileName(const String& incomingName) {
  return clean;
 }
 bool BookStorage::begin() {
- if (!LittleFS.begin(false)) {
-  Serial.println("LittleFS mount failed; refusing automatic format to protect stored books");
-  return false;
+ // Open NVS first to distinguish a first install from a later mount failure.
+ // Never auto-format a filesystem that may already contain user books.
+ prefs.begin("txt-reader", false);
+ const bool hadPreviousInstall = prefs.isKey("fsReady") ||
+                                 prefs.isKey("lastBook") ||
+                                 prefs.isKey("lastPage");
+ bool flashMounted = LittleFS.begin(false);
+ if (!flashMounted && !hadPreviousInstall) {
+  Serial.println("First boot: initializing the empty LittleFS partition");
+  flashMounted = LittleFS.begin(true);
  }
- _flashFS=&LittleFS; _sdFS=nullptr;
+ if (flashMounted) {
+  _flashFS = &LittleFS;
+  prefs.putBool("fsReady", true);
+  if (!_flashFS->exists(AppConfig::BOOKS_DIR)) _flashFS->mkdir(AppConfig::BOOKS_DIR);
+ } else {
+  _flashFS = nullptr;
+  Serial.println("LittleFS mount failed; existing data was not formatted");
+ }
+
+ _sdFS = nullptr;
  // StickS3 Hat2 SPI bus: SCK=5, MISO=4, MOSI=6, CS=7.
  if (AppConfig::SD_CS_PIN>=0 && AppConfig::SD_SCK_PIN>=0 &&
      AppConfig::SD_MISO_PIN>=0 && AppConfig::SD_MOSI_PIN>=0) {
   SPI.begin(AppConfig::SD_SCK_PIN,AppConfig::SD_MISO_PIN,AppConfig::SD_MOSI_PIN,AppConfig::SD_CS_PIN);
-  if (SD.begin(AppConfig::SD_CS_PIN,SPI,20000000)) { _sdFS=&SD; Serial.println("External microSD mounted"); }
-  else Serial.println("External microSD not found; internal flash remains available");
+  if (SD.begin(AppConfig::SD_CS_PIN,SPI,20000000)) {
+   _sdFS=&SD;
+   if (!_sdFS->exists(AppConfig::BOOKS_DIR)) _sdFS->mkdir(AppConfig::BOOKS_DIR);
+   Serial.println("External microSD mounted");
+  } else Serial.println("External microSD not found");
  }
- if (!_flashFS->exists(AppConfig::BOOKS_DIR)) _flashFS->mkdir(AppConfig::BOOKS_DIR);
- if (_sdFS && !_sdFS->exists(AppConfig::BOOKS_DIR)) _sdFS->mkdir(AppConfig::BOOKS_DIR);
- prefs.begin("txt-reader",false);
+ if (!_flashFS && !_sdFS) {
+  Serial.println("No usable storage is available");
+  return false;
+ }
  return true;
 }
 fs::FS& BookStorage::fs() { return *_flashFS; }
@@ -50,7 +70,12 @@ fs::FS* BookStorage::fsForPath(const String& path) const { return path.startsWit
 String BookStorage::physicalPath(const String& path) const { return path.startsWith("/sd/") ? path.substring(3) : path; }
 bool BookStorage::isUsingSD() const { return _sdFS!=nullptr; }
 bool BookStorage::externalMounted() const { return _sdFS!=nullptr; }
-String BookStorage::storageName() const { return _sdFS ? "Flash + microSD" : "Flash / LittleFS"; }
+String BookStorage::storageName() const {
+ if (_flashFS && _sdFS) return "Flash + microSD";
+ if (_sdFS) return "microSD (Flash unavailable)";
+ if (_flashFS) return "Flash / LittleFS";
+ return "Нет доступной памяти";
+}
 
 std::vector<BookInfo> BookStorage::listBooks() {
  std::vector<BookInfo> books;
@@ -139,6 +164,7 @@ bool BookStorage::saveLastBook(const String& path,uint32_t page) {
 String BookStorage::lastBook() const { return prefs.getString("lastBook",""); }
 uint32_t BookStorage::lastPage() const { return prefs.getUInt("lastPage",0); }
 String BookStorage::safeBookPath(const String& incomingName,bool external) {
- if(external&&!_sdFS) return "";
+ if (external && !_sdFS) return "";
+ if (!external && !_flashFS) return "";
  return (external?"/sd":"")+String(AppConfig::BOOKS_DIR)+"/"+cleanFileName(incomingName);
 }
