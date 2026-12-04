@@ -104,7 +104,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
  </div>
  <div id="books" class="book-grid"></div>
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.4.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.5.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -489,11 +489,18 @@ void startWiFiAndWeb() {
             sendJson(false, "Некорректные параметры настроек");
             return;
         }
+        const String currentPath = Reader.currentPath();
+        const uint32_t currentPage = Reader.pageIndex();
         if (!updateReaderSettings(brightness, scale, darkValue == "1")) {
             sendJson(false, "Яркость должна быть от 30 до 255");
             return;
         }
-        if (isReaderScreen()) drawReaderScreen();
+        // Re-open the current book when typography changes so pagination
+        // is recalculated for the new font scale without losing the page.
+        if (isReaderScreen() && !currentPath.isEmpty()) {
+            if (Reader.open(currentPath)) Reader.setPage(currentPage);
+            drawReaderScreen();
+        }
         sendJson(true);
     });
     server.on("/api/reader", HTTP_GET, []() { sendReaderState(); });
