@@ -100,11 +100,8 @@ void refreshBookList() {
 
 void moveBookSelection(int delta) {
     if (books.empty()) {
-        refreshBookList();
-        if (books.empty()) {
-            drawLibraryScreen();
-            return;
-        }
+        drawLibraryScreen();
+        return;
     }
     selectedBook += delta;
     if (selectedBook < 0) selectedBook = static_cast<int>(books.size()) - 1;
