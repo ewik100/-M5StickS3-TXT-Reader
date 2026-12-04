@@ -197,18 +197,20 @@ void startWiFiAndWeb() {
         server.send_P(200, "text/html; charset=utf-8", INDEX_HTML);
     });
     server.on("/api/status", HTTP_GET, []() {
-        String body = "{\"storage\":\"" + jsonEscape(Storage.storageName()) +
-                      "\",\"clients\":" + String(WiFi.softAPgetStationNum()) + "}";
+        String body = "{\\"storage\\":\\"" + jsonEscape(Storage.storageName()) +
+                      "\\",\\"sd\\":" + String(Storage.externalMounted() ? "true" : "false") +
+                      ",\\"clients\\":" + String(WiFi.softAPgetStationNum()) + "}";
         server.send(200, "application/json; charset=utf-8", body);
     });
     server.on("/api/books", HTTP_GET, []() {
         std::vector<BookInfo> books = Storage.listBooks();
-        String body = "{\"storage\":\"" + jsonEscape(Storage.storageName()) + "\",\"books\":[";
+        String body = "{\\"storage\\":\\"" + jsonEscape(Storage.storageName()) + "\\",\\"books\\":[";
         for (size_t i = 0; i < books.size(); ++i) {
             if (i) body += ',';
-            body += "{\"path\":\"" + jsonEscape(books[i].path) +
-                    "\",\"title\":\"" + jsonEscape(books[i].title) +
-                    "\",\"size\":" + String(static_cast<uint32_t>(books[i].size)) + "}";
+            body += "{\\"path\\":\\"" + jsonEscape(books[i].path) +
+                    "\\",\\"title\\":\\"" + jsonEscape(books[i].title) +
+                    "\\",\\"source\\":\\"" + String(books[i].path.startsWith("/sd/") ? "microSD" : "Flash") +
+                    "\\",\\"size\\":" + String(static_cast<uint32_t>(books[i].size)) + "}";
         }
         body += "]}";
         server.send(200, "application/json; charset=utf-8", body);
