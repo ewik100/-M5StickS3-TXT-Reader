@@ -109,8 +109,9 @@ void TxtReader::paginate(const String& text) {
         }
     }
 
-    if (!line.isEmpty() || (text.endsWith("\n") && linesOnPage == 0)) pushLine();
+    if (!line.isEmpty()) pushLine();
     if (linesOnPage > 0) _pages.push_back(page);
+    M5.Display.setTextSize(1.0f);
 }
 
 bool TxtReader::hasBook() const { return !_path.isEmpty() && !_pages.empty(); }
