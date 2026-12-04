@@ -88,7 +88,8 @@ static String jsonEscape(const String& input) {
 
 static String pathFromRequest() {
     String path = server.arg("path");
-    if (path.startsWith(String(AppConfig::BOOKS_DIR) + "/") &&
+    if ((path.startsWith(String(AppConfig::BOOKS_DIR) + "/") ||
+         path.startsWith("/sd/" + String(AppConfig::BOOKS_DIR) + "/")) &&
         path.indexOf("..") < 0 && path.indexOf('\\') < 0 &&
         isTxtName(path)) return path;
     String name = server.arg("name");
