@@ -31,8 +31,9 @@ static constexpr uint16_t UI_PAPER = 0xEF5D;
 static constexpr uint16_t UI_INK = 0x18C3;
 static constexpr uint16_t UI_PAPER_LINE = 0xD6B6;
 
-// The StickS3 has no built-in microSD slot. Configure these pins only when
-// a compatible external SPI SD module is connected.
+// Optional external microSD module on the StickS3 Hat2 SPI bus.
+// SCK=GPIO5, MISO=GPIO4, MOSI=GPIO6, CS=GPIO7. If no card is connected,
+// the reader continues using internal LittleFS.
 static constexpr int8_t SD_CS_PIN = 7;
 static constexpr int8_t SD_SCK_PIN = 5;
 static constexpr int8_t SD_MISO_PIN = 4;

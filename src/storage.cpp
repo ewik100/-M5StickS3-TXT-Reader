@@ -47,7 +47,7 @@ bool BookStorage::begin() {
 fs::FS& BookStorage::fs() { return *_flashFS; }
 fs::FS* BookStorage::fsForPath(const String& path) const { return path.startsWith("/sd/") ? _sdFS : _flashFS; }
 String BookStorage::physicalPath(const String& path) const { return path.startsWith("/sd/") ? path.substring(3) : path; }
-bool BookStorage::isUsingSD() const { return _sdFS!=nullptr && _flashFS==_sdFS; }
+bool BookStorage::isUsingSD() const { return _sdFS!=nullptr; }
 bool BookStorage::externalMounted() const { return _sdFS!=nullptr; }
 String BookStorage::storageName() const { return _sdFS ? "Flash + microSD" : "Flash / LittleFS"; }
 

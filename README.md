@@ -1,84 +1,64 @@
 # M5StickS3 TXT Reader
 
-**Version:** 1.2.0  
-**Target:** M5Stack StickS3 / ESP32-S3-PICO-1-N8R8  
-**Framework:** Arduino (PlatformIO)
+**Version:** 1.3.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
-A compact Russian/UTF-8 TXT reader with a Wi-Fi upload library, paginated reading, book management, and automatic reading-position restore.
+A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
 
-## Visual preview
+## Interface preview
 
-![M5StickS3 TXT Reader 1.2.0 interface preview](docs/ui-preview.svg)
+![M5StickS3 TXT Reader 1.3.0 interface preview](docs/ui-preview.svg)
 
-## What's new in 1.2.0
+## What's new in 1.3.0
 
-- Reading view redesigned around a warm paper-like surface with darker text and a clearer page-progress indicator.
-- Library cards, selection feedback, title clipping, empty-library instructions, and button hints refined for the small StickS3 display.
-- TXT extensions are accepted without case sensitivity (for example, `.txt`, `.TXT`, and `.Txt`).
-- Uploads are staged in a temporary file before replacing an existing book. A failed or oversized upload no longer deletes the previous copy.
-- Interrupted replacement is recoverable from a temporary backup on the next library refresh.
-- The web panel validates file type and the 1 MiB per-file limit before sending; upload progress and result feedback are clearer.
-- Firmware packaging validates ESP image signatures, partition-size limits, full-image size, and generates SHA-256 checksums.
+- Main-screen typography enlarged; tiny fractional text scaling removed.
+- The library scans internal Flash (LittleFS) and external microSD independently, then combines their TXT files into one list.
+- Each book reports its source. Identical filenames on Flash and microSD remain separate entries.
+- The web panel lets you choose where uploaded books are saved. The microSD option activates only after the card is detected.
+- Existing internal books remain at their original paths; external books use the virtual `/sd/books/` namespace.
+- The device caches the library while navigating, instead of rescanning both filesystems after every button press.
+- Sorting now uses `std::sort`.
 
 ## Features
 
-- Creates its own Wi-Fi access point: `StickS3-Reader`.
-- Upload and manage one or several `.txt` files from a phone or computer at `http://192.168.4.1/`.
-- UTF-8 text handling, including Russian, using a bundled compact Cyrillic bitmap font; word wrapping and paginated reading.
-- Remembers the last opened book and page.
-- Internal LittleFS storage. An external SPI microSD module can be enabled in `include/config.h`.
-- Up to 1 MiB per TXT file.
+- Wi-Fi access point: `StickS3-Reader`, password `readbooks`, local web panel at `http://192.168.4.1/`.
+- Upload, open and delete TXT books from a phone or computer.
+- Browse TXT files from both internal Flash and external microSD in one library.
+- UTF-8 / Russian text, pagination, progress indicator and remembered reading position.
+- Maximum uploaded TXT size: 1 MiB per file.
 
 ## Controls
 
-**In the library:** KEY1 moves the selection; KEY2 opens the selected book.  
-**While reading:** KEY1 goes to the next page; KEY2 goes to the previous page. Hold KEY2 for about one second to return to the library.
+- Library: KEY1 moves to the next book; KEY2 opens the selected book.
+- Reader: KEY1 goes forward; KEY2 goes back.
+- Hold KEY2 for about one second to return to the library.
+- On an empty library, KEY1 retries the scan.
 
-## Wi-Fi setup
+## External microSD
 
-1. Start the firmware and connect to Wi-Fi `StickS3-Reader`.
-2. Password: `readbooks`.
-3. Open `http://192.168.4.1/` in a browser.
-4. Upload TXT files. Select **Открыть** in the web library; the device switches to that book.
+StickS3 has no built-in microSD slot. External storage requires a compatible SPI microSD module connected through the StickS3 Hat2 bus. The firmware uses these pins by default:
 
-The access point is local to the device and does not provide Internet access. Change the password in `include/config.h` before sharing the device.
+| Signal | StickS3 GPIO |
+|---|---:|
+| SCK | 5 |
+| MISO | 4 |
+| MOSI | 6 |
+| CS | 7 |
 
-## M5Launcher
+The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, the internal Flash library remains available. When both are mounted, TXT files from both are shown together. The web panel allows uploads to either storage.
 
-The build produces `M5StickS3-TXT-Reader-v1.2.0-M5Launcher.bin`. Use this app-only file when installing the reader as an application through a compatible M5Launcher build.
+The SD card/module must be electrically compatible with the StickS3 interface. Do not connect a bare SD card directly to GPIO. For board pin references, see the official [M5Stack StickS3 documentation](https://docs.m5stack.com/en/core/StickS3).
 
-The full 8 MiB image is for a full-device flash operation, not for the Launcher's application-install action. Do not select the full image in place of the M5Launcher app image.
-
-Launcher compatibility depends on its StickS3 target and partition layout. The app image must fit the active application partition.
-
-## Storage notes
-
-The StickS3 has 8 MiB Flash and 8 MiB PSRAM, but it does **not** have a built-in microSD slot. Internal LittleFS is enabled by default. To use an external SPI microSD module, connect a compatible module to the expansion interface, set the four SD pin constants in `include/config.h`, and rebuild. The application tries the external SD first and falls back to LittleFS if it is unavailable.
-
-The custom partition layout allocates 3 MiB for the application and the remaining flash area for LittleFS. The M5Unified 0.2.27 and M5GFX 0.2.36 dependencies are pinned for the ESP32 Arduino toolchain used by the StickS3 PlatformIO profile.
-
-## Build locally
-
-Install PlatformIO Core, then run:
+## Build and installation
 
 ```bash
 pio run -e m5stack-sticks3
 python scripts/package_firmware.py --build-dir .pio/build/m5stack-sticks3 --out-dir dist
 ```
 
-## Download compiled firmware
+GitHub Actions creates:
+- `M5StickS3-TXT-Reader-v1.3.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
+- `M5StickS3-TXT-Reader-v1.3.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
 
-Every push to `main` runs **Actions → Build M5StickS3 TXT Reader** and publishes an artifact named `M5StickS3-TXT-Reader-v1.2.0`.
+## Verification
 
-The artifact contains:
-- `M5StickS3-TXT-Reader-v1.2.0-M5Launcher.bin` — app-only image for a compatible M5Launcher installation.
-- `M5StickS3-TXT-Reader-v1.2.0-full-8MB.bin` — full flash image, offset `0x000000`.
-- `bootloader.bin`, `partitions.bin`, `flash-layout.txt`, and `SHA256SUMS.txt`.
-
-## Verification status
-
-GitHub Actions compiles the firmware and validates the generated app/full-flash images. A successful CI build verifies compilation and packaging; it does not replace a real-device test. Physical display, button, Wi-Fi, file upload, and M5Launcher behavior still need confirmation on the actual StickS3 hardware.
-
-## License
-
-MIT. See [LICENSE](LICENSE). The bundled bitmap font is derived from DejaVu Sans; its license is included in `include/fonts/NOTICE.txt`.
+CI compilation and image validation verify the build and packaging, but do not replace testing on physical hardware. Confirm microSD detection with the actual module/card and check display readability on the device.
