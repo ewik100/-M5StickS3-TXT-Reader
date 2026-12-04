@@ -243,9 +243,6 @@ void drawReaderScreen() {
     const int paperY = 55;
     const int paperW = w - 12;
     const int paperH = h - 81;
-    M5.Display.fillRoundRect(paperX, paperY, paperW, paperH, 9, AppConfig::UI_PAPER);
-    M5.Display.drawRoundRect(paperX, paperY, paperW, paperH, 9, AppConfig::UI_PAPER_LINE);
-
     const ReaderSettingsData settings = getReaderSettings();
     const uint16_t paperColor = settings.darkPaper ? 0x18E3 : AppConfig::UI_PAPER;
     const uint16_t inkColor = settings.darkPaper ? 0xFFFF : AppConfig::UI_INK;
