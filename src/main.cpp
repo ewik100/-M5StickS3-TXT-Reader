@@ -16,6 +16,7 @@ void setup() {
 
     M5.begin();
     M5.Display.setRotation(AppConfig::DISPLAY_ROTATION);
+    M5.Power.setExtOutput(true);
     drawSplashScreen();
 
     if (!Storage.begin()) {
@@ -23,6 +24,7 @@ void setup() {
         while (true) delay(1000);
     }
 
+    refreshBookList();
     startWiFiAndWeb();
 
     String remembered = Storage.lastBook();
