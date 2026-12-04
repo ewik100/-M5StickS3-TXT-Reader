@@ -679,6 +679,7 @@ void handleWebServer() {
         WiFi.mode(WIFI_OFF);
         wifiEnabled = false;
         Serial.println("Wi-Fi AP disabled; hold KEY2 in library to re-enable");
+        if (!isReaderScreen()) drawLibraryScreen();
     }
 }
 
