@@ -46,7 +46,7 @@ button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:980px;mar
 dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b5875;border-radius:18px;padding:0;background:#0d1c2e;color:var(--text);box-shadow:0 25px 90px #0009}dialog::backdrop{background:#020811c9;backdrop-filter:blur(4px)}.modal-head{position:sticky;top:0;background:#14253a;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.modal-head strong{overflow-wrap:anywhere}.preview-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;max-height:65vh;overflow:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e4edf7}.modal-actions{display:flex;gap:7px}
 @media(max-width:680px){.wrap{padding:15px 12px 35px}.top{align-items:flex-start}.brand h1{font-size:18px}.status{font-size:10px;padding:7px 9px}.hero{padding:17px}.hero h2{font-size:19px}.toolbar{grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.book-grid{grid-template-columns:1fr}.reader{grid-template-columns:1fr}.reader-controls{justify-content:flex-start}.card{padding:15px}.stats{gap:7px}.stat{padding:9px}.stat strong{font-size:19px}}
 
-/* 1.6.0 interaction and readability pass */
+/* 1.6.2 interaction, accessibility and upload reliability pass */
 :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
 ::selection{background:#68e0c255;color:#fff}
 .card{transition:border-color .18s,transform .18s,box-shadow .18s}
@@ -123,7 +123,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
  </div>
  <div id="books" class="book-grid"></div>
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.6.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.6.2 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -135,7 +135,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 const $=s=>document.querySelector(s);
 function loadFavorites(){try{const value=JSON.parse(localStorage.getItem('m5txt-favorites')||'[]');return Array.isArray(value)?value:[]}catch(error){return []}}
 const state={books:[],favorites:new Set(loadFavorites()),reader:null};
-let toastTimer;
+let toastTimer;let readerBusy=false;
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
 function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(2)+' МБ'}
@@ -210,7 +210,10 @@ function upload(files){
   else{toast(data.error||'Не удалось загрузить файлы');$('#uploadText').textContent='Загрузка завершилась с ошибкой. Успешно сохранено: '+(Number(data.uploaded)||0)+'. Проверьте свободное место.'}
   if(rejected)toast('Пропущено неподходящих файлов: '+rejected);refresh();
  };
- xhr.onerror=()=>{$('#progressFill').style.width='0%';toast('Ошибка связи во время загрузки')};
+ xhr.onerror=()=>{$('#progressFill').style.width='0%';$('#uploadText').textContent='Соединение прервано. Проверьте Wi-Fi и повторите загрузку.';toast('Ошибка связи во время загрузки')};
+ xhr.onabort=()=>{$('#progressFill').style.width='0%';$('#uploadText').textContent='Загрузка отменена.';toast('Загрузка отменена')};
+ xhr.timeout=120000;
+ $('#progressFill').style.width='0%';
  $('#uploadText').textContent='Подготовка загрузки…';
  $('#files').disabled=true;$('#drop').style.pointerEvents='none';
  xhr.onloadend=()=>{$('#files').disabled=false;$('#drop').style.pointerEvents='';};
@@ -218,15 +221,23 @@ function upload(files){
 }
 async function updateReader(){
  try{
-  const response=await fetch('/api/reader',{cache:'no-store'});const data=await response.json();state.reader=data;
+  const response=await fetch('/api/reader',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();state.reader=data;
   if(!data.open){$('#readerState').textContent='Не открыта';$('#readerTitle').textContent='Откройте книгу из библиотеки';$('#readerMeta').textContent='Прогресс чтения появится здесь';$('#readerProgress').style.width='0%';return}
   $('#readerState').textContent='Чтение';$('#readerTitle').textContent=data.title;
   $('#readerMeta').textContent='Страница '+data.page+' из '+data.pages+' · '+data.progress+'%';
-  $('#readerProgress').style.width=data.progress+'%';$('#gotoPage').max=data.pages;$('#gotoPage').value=data.page;
+  $('#readerProgress').style.width=Math.max(0,Math.min(100,Number(data.progress)||0))+'%';
+  $('#gotoPage').max=data.pages;$('#gotoPage').min=1;$('#gotoPage').value=data.page;
+  document.querySelector('[data-reader="prev"]').disabled=Number(data.page)<=1;
+  document.querySelector('[data-reader="next"]').disabled=Number(data.page)>=Number(data.pages);
+  $('#gotoBtn').disabled=Number(data.pages)<1;
  }catch(error){$('#readerState').textContent='Нет связи'}
 }
 async function readerAction(action,extra){
- try{const response=await fetch('/api/reader/'+action+(extra||''),{method:'POST'});const data=await response.json();if(!data.ok)throw Error(data.error||'Reader action failed');updateReader()}catch(error){toast('Не удалось управлять чтением')}}
+ if(readerBusy)return;readerBusy=true;
+ const controls=[...document.querySelectorAll('[data-reader]'),$('#gotoBtn')];controls.forEach(button=>button.disabled=true);
+ try{const response=await fetch('/api/reader/'+action+(extra||''),{method:'POST',cache:'no-store'});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Reader action failed');await updateReader()}
+ catch(error){toast(error.message||'Не удалось управлять чтением')}
+ finally{readerBusy=false;await updateReader()}}
 $('#files').addEventListener('change',event=>upload(event.target.files));
 $('#refresh').onclick=()=>{refresh();updateReader()};
 $('#search').addEventListener('input',renderBooks);$('#source').addEventListener('change',renderBooks);$('#sort').addEventListener('change',renderBooks);
@@ -277,7 +288,7 @@ async function updateStatus(){
  try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
  catch(error){$('#status').textContent='● Нет связи'}
 }
-refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,7000);setInterval(updateReader,4000);
+refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
 </script>
 </body></html>
 )HTML";
