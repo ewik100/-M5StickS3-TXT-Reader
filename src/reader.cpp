@@ -1,5 +1,6 @@
 #include "reader.h"
 #include "config.h"
+#include "settings.h"
 #include <M5Unified.h>
 
 TxtReader Reader;
@@ -56,8 +57,11 @@ void TxtReader::paginate(const String& text) {
     String page;
     String line;
     uint16_t linesOnPage = 0;
+    const ReaderSettingsData settings = getReaderSettings();
+    M5.Display.setTextSize(settings.textScale);
     const int16_t maxWidth = M5.Display.width() - 26;
-    const uint16_t maxLines = 9;
+    const int lineStep = static_cast<int>(17.0f * settings.textScale);
+    const uint16_t maxLines = static_cast<uint16_t>(max(1, (M5.Display.height() - 104) / lineStep + 1));
 
     auto pushLine = [&]() {
         if (linesOnPage > 0) page += '\n';
