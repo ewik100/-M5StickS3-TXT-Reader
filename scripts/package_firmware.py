@@ -8,7 +8,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-VERSION = "1.6.1"
+VERSION = "1.6.2"
 FLASH_SIZE = 8 * 1024 * 1024
 APP_PARTITION_SIZE = 3 * 1024 * 1024
 OFFSETS = {
