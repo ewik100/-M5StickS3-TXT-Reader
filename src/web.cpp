@@ -333,7 +333,8 @@ async function updateStatus(){
  try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
  catch(error){$('#status').textContent='● Нет связи'}
 }
-try{selectTab(sessionStorage.getItem('m5txt-tab')||'library',false)}catch(error){selectTab('library',false)}\nrefresh();updateReader();updateStatus();loadSettings();loadNetwork();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
+try{selectTab(sessionStorage.getItem('m5txt-tab')||'library',false)}catch(error){selectTab('library',false)}
+refresh();updateReader();updateStatus();loadSettings();loadNetwork();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
 </script>
 </body></html>
 )HTML";
