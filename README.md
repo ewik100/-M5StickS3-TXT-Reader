@@ -1,6 +1,6 @@
 # M5StickS3 TXT Reader
 
-**Version:** 1.5.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
+**Version:** 1.6.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
 A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
 
@@ -8,7 +8,12 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 
 ![M5StickS3 TXT Reader interface preview](docs/ui-preview.svg)
 
-## What's new in 1.5.0
+## What's new in 1.6.0
+
+- First-install filesystem initialization formats only when no previous-install marker exists; later mount failures never trigger formatting. If Flash is unavailable but microSD is mounted, the reader can still start from the card.
+- Upload responses report the actual number of successfully committed files, including partial batch failures.
+- Settings endpoint validates brightness and text-scale values instead of silently accepting malformed input.
+- Browser favorites recover safely if their local-storage data is malformed.
 
 - Persistent screen settings from the web panel: brightness, four text sizes, and warm-paper / dark-page themes.
 - Changing text size recalculates page layout and keeps the current reading position.
@@ -69,8 +74,8 @@ python scripts/package_firmware.py --build-dir .pio/build/m5stack-sticks3 --out-
 ```
 
 GitHub Actions creates:
-- `M5StickS3-TXT-Reader-v1.5.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
-- `M5StickS3-TXT-Reader-v1.4.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
+- `M5StickS3-TXT-Reader-v1.6.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
+- `M5StickS3-TXT-Reader-v1.6.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
 - A ZIP archive, SHA-256 checksums, and flash-layout notes.
 
 ## Verification
