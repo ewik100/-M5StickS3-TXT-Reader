@@ -4,7 +4,7 @@
 
 namespace AppConfig {
 static constexpr char APP_NAME[] = "M5 TXT Reader";
-static constexpr char APP_VERSION[] = "1.2.0";
+static constexpr char APP_VERSION[] = "1.3.0";
 static constexpr char WIFI_SSID[] = "StickS3-Reader";
 static constexpr char WIFI_PASSWORD[] = "readbooks"; // Change before sharing the device with others.
 static constexpr char WIFI_IP[] = "192.168.4.1";
@@ -33,8 +33,8 @@ static constexpr uint16_t UI_PAPER_LINE = 0xD6B6;
 
 // The StickS3 has no built-in microSD slot. Configure these pins only when
 // a compatible external SPI SD module is connected.
-static constexpr int8_t SD_CS_PIN = -1;
-static constexpr int8_t SD_SCK_PIN = -1;
-static constexpr int8_t SD_MISO_PIN = -1;
-static constexpr int8_t SD_MOSI_PIN = -1;
+static constexpr int8_t SD_CS_PIN = 7;
+static constexpr int8_t SD_SCK_PIN = 5;
+static constexpr int8_t SD_MISO_PIN = 4;
+static constexpr int8_t SD_MOSI_PIN = 6;
 }
