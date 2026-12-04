@@ -54,7 +54,7 @@ void TxtReader::paginate(const String& text) {
     String page;
     String line;
     uint16_t linesOnPage = 0;
-    const int16_t maxWidth = M5.Display.width() - 18;
+    const int16_t maxWidth = M5.Display.width() - 26;
     const uint16_t maxLines = 9;
 
     auto pushLine = [&]() {
