@@ -139,7 +139,7 @@ let toastTimer;
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
 function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmt(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(2)+' МБ'}
-function saveFavorites(){localStorage.setItem('m5txt-favorites',JSON.stringify([...state.favorites]))}
+function saveFavorites(){try{localStorage.setItem('m5txt-favorites',JSON.stringify([...state.favorites]))}catch(error){toast('Избранное недоступно в хранилище браузера')}}
 function isSd(book){return String(book.path).startsWith('/sd/')}
 async function refresh(){
  try{
@@ -211,7 +211,10 @@ function upload(files){
   if(rejected)toast('Пропущено неподходящих файлов: '+rejected);refresh();
  };
  xhr.onerror=()=>{$('#progressFill').style.width='0%';toast('Ошибка связи во время загрузки')};
- $('#uploadText').textContent='Подготовка загрузки…';xhr.send(form);
+ $('#uploadText').textContent='Подготовка загрузки…';
+ $('#files').disabled=true;$('#drop').style.pointerEvents='none';
+ xhr.onloadend=()=>{$('#files').disabled=false;$('#drop').style.pointerEvents='';};
+ xhr.send(form);
 }
 async function updateReader(){
  try{
@@ -235,6 +238,18 @@ $('#drop').addEventListener('drop',event=>{event.preventDefault();$('#drop').cla
 document.querySelectorAll('[data-reader]').forEach(button=>button.addEventListener('click',()=>readerAction(button.dataset.reader)));
 $('#gotoBtn').onclick=()=>{const page=Math.max(1,Number($('#gotoPage').value)||1);readerAction('goto','?page='+page)};
 $('#closePreview').onclick=()=>$('#preview').close();
+// Keyboard navigation: arrows change pages while the reader is open; / focuses search.
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&$('#preview').open){$('#preview').close();return;}
+ const tag=(document.activeElement&&document.activeElement.tagName||'').toLowerCase();
+ if(tag==='input'||tag==='select'||tag==='textarea'||$('#preview').open)return;
+ if(event.key==='/'&&!event.ctrlKey&&!event.metaKey){event.preventDefault();$('#search').focus();return;}
+ if(!state.reader||!state.reader.open)return;
+ if(event.key==='ArrowRight'||event.key==='PageDown'){event.preventDefault();readerAction('next');}
+ else if(event.key==='ArrowLeft'||event.key==='PageUp'){event.preventDefault();readerAction('prev');}
+ else if(event.key==='Home'){event.preventDefault();readerAction('goto','?page=1');}
+ else if(event.key==='End'){event.preventDefault();readerAction('goto','?page='+state.reader.pages);}
+});
 async function loadSettings(){
  try{
   const response=await fetch('/api/settings',{cache:'no-store'});if(!response.ok)throw Error();
@@ -262,7 +277,7 @@ async function updateStatus(){
  try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
  catch(error){$('#status').textContent='● Нет связи'}
 }
-refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,5000);setInterval(updateReader,2500);
+refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,7000);setInterval(updateReader,4000);
 </script>
 </body></html>
 )HTML";
