@@ -5,6 +5,7 @@
 #include "reader.h"
 #include "web.h"
 #include "ui.h"
+#include "settings.h"
 
 static uint32_t keyBPressedAt = 0;
 static bool keyBTracking = false;
@@ -15,6 +16,7 @@ void setup() {
     delay(150);
 
     M5.begin();
+    beginReaderSettings();
     M5.Display.setRotation(AppConfig::DISPLAY_ROTATION);
     M5.Power.setExtOutput(true);
     drawSplashScreen();
