@@ -5,6 +5,7 @@
 #include <SPI.h>
 #include <Preferences.h>
 #include <algorithm>
+#include <functional>
 BookStorage Storage;
 static Preferences prefs;
 
@@ -93,6 +94,39 @@ std::vector<BookInfo> BookStorage::listBooks() {
   dir.close();
  };
  scan(_flashFS,""); scan(_sdFS,"/sd");
+ // Also discover TXT files stored directly on the card or in user folders.
+ // /books is already scanned above and is skipped here to avoid duplicates.
+ if (_sdFS) {
+  std::function<void(const String&,uint8_t)> walk = [&](const String& folder,uint8_t depth) {
+   if (depth>4) return;
+   File dir=_sdFS->open(folder,FILE_READ);
+   if (!dir || !dir.isDirectory()) { dir.close(); return; }
+   File entry=dir.openNextFile();
+   while(entry) {
+    String itemName=String(entry.name());
+    String physical=itemName;
+    if(!physical.startsWith("/")) physical=(folder=="/" ? "/" : folder+"/")+itemName;
+    bool isDir=entry.isDirectory();
+    size_t fileSize=entry.size();
+    entry.close();
+    if(isDir) {
+     if(physical != String(AppConfig::BOOKS_DIR) && !itemName.startsWith("."))
+      walk(physical,depth+1);
+    } else if(hasTxtExtension(physical)) {
+     String virtualPath="/sd"+physical;
+     int slash=virtualPath.lastIndexOf('/');
+     String filename=slash>=0?virtualPath.substring(slash+1):virtualPath;
+     int dot=filename.lastIndexOf('.');
+     BookInfo info; info.path=virtualPath;
+     info.title=dot>0?filename.substring(0,dot):filename;
+     info.size=fileSize; books.push_back(info);
+    }
+    entry=dir.openNextFile();
+   }
+   dir.close();
+  };
+  walk("/",0);
+ }
  std::sort(books.begin(),books.end(),[](const BookInfo&a,const BookInfo&b){
   int cmp=a.title.compareTo(b.title); return cmp==0?a.path<b.path:cmp<0;
  });
@@ -103,7 +137,7 @@ bool BookStorage::exists(const String& path) {
 }
 bool BookStorage::removeBook(const String& path) {
  bool internal=path.startsWith(String(AppConfig::BOOKS_DIR)+"/");
- bool external=path.startsWith("/sd/"+String(AppConfig::BOOKS_DIR)+"/");
+ bool external=path.startsWith("/sd/");
  if((!internal&&!external)||path.indexOf("..")>=0||path.indexOf('\\')>=0||!hasTxtExtension(path)) return false;
  fs::FS* f=fsForPath(path); return f && f->remove(physicalPath(path));
 }
