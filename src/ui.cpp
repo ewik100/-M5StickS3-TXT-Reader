@@ -148,7 +148,7 @@ void drawLibraryScreen() {
         M5.Display.setTextColor(AppConfig::UI_TEXT);
         M5.Display.drawCenterString("Пока нет книг", w / 2, cardY + 61, 1);
         M5.Display.setTextColor(AppConfig::UI_MUTED);
-        M5.Display.setTextSize(0.82f);
+        M5.Display.setTextSize(1.0f);
         M5.Display.drawCenterString("Подключитесь к Wi-Fi", w / 2, cardY + 88, 1);
         M5.Display.drawCenterString("StickS3-Reader", w / 2, cardY + 108, 1);
         M5.Display.drawCenterString("192.168.4.1", w / 2, cardY + 128, 1);
@@ -192,7 +192,7 @@ void drawLibraryScreen() {
         String size = books[index].size < 1024
             ? String(books[index].size) + " B"
             : String(books[index].size / 1024) + " KB";
-        M5.Display.setTextSize(0.68f);
+        M5.Display.setTextSize(1.0f);
         M5.Display.drawString(size, 45, y + rowH - 14);
         M5.Display.setTextSize(1);
         if (selected) M5.Display.fillCircle(w - 18, y + rowH / 2, 3, AppConfig::UI_ACCENT);
@@ -200,7 +200,7 @@ void drawLibraryScreen() {
 
     String count = String(selectedBook + 1) + "/" + String(books.size());
     M5.Display.setTextColor(AppConfig::UI_MUTED);
-    M5.Display.setTextSize(0.62f);
+    M5.Display.setTextSize(1.0f);
     M5.Display.drawString(count, w - 9 - M5.Display.textWidth(count), h - 31);
     M5.Display.setTextSize(1);
     drawFooter("A  ВЫБРАТЬ     B  ОТКРЫТЬ");
