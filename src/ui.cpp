@@ -75,7 +75,7 @@ void drawSplashScreen() {
     M5.Display.setTextColor(AppConfig::UI_MUTED);
     M5.Display.drawCenterString("M5StickS3", w / 2, cardY + 96, 1);
     M5.Display.fillRoundRect(w / 2 - 35, cardY + 124, 70, 4, 2, AppConfig::UI_LINE);
-    M5.Display.fillRoundRect(w / 2 - 35, cardY + 124, 38, 4, 2, AppConfig::UI_ACCENT);
+    M5.Display.fillRoundRect(w / 2 - 35, cardY + 124, 48, 4, 2, AppConfig::UI_ACCENT);
 }
 
 void showNotice(const String& title, const String& message, uint16_t accent) {
@@ -189,15 +189,15 @@ void drawLibraryScreen() {
         M5.Display.setTextSize(1);
 
         M5.Display.setTextColor(selected ? AppConfig::UI_ACCENT : AppConfig::UI_TEXT);
-        M5.Display.setTextSize(1.28f);
+        M5.Display.setTextSize(1.12f);
         M5.Display.drawString(fitText(books[index].title, w - 62), 45, y + 2);
         M5.Display.setTextSize(1.0f);
         M5.Display.setTextColor(AppConfig::UI_MUTED);
         String size = books[index].size < 1024
             ? String(books[index].size) + " B"
             : String(books[index].size / 1024) + " KB";
-        M5.Display.setTextSize(1.0f);
-        M5.Display.drawString(size, 45, y + rowH - 14);
+        size += books[index].path.startsWith("/sd/") ? " · SD" : " · FLASH";
+        M5.Display.drawString(fitText(size, w - 58), 45, y + rowH - 14);
         M5.Display.setTextSize(1);
         if (selected) M5.Display.fillCircle(w - 18, y + rowH / 2, 3, AppConfig::UI_ACCENT);
     }
@@ -225,8 +225,10 @@ void drawReaderScreen() {
     M5.Display.drawString(fitText(Reader.title(), w - 16), 8, 4);
     M5.Display.setTextSize(1.0f);
     M5.Display.setTextColor(AppConfig::UI_MUTED);
-    String counter = String(Reader.pageIndex() + 1) + " / " + String(Reader.pageCount());
+    String counter = String(Reader.pageIndex() + 1) + "/" + String(Reader.pageCount());
+    String percent = String(Reader.progressPercent()) + "%";
     M5.Display.drawString(counter, 8, 25);
+    M5.Display.drawString(percent, w - 8 - M5.Display.textWidth(percent), 25);
 
     const int barX = 8;
     const int barY = 44;

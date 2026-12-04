@@ -8,7 +8,7 @@ import shutil
 import zipfile
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 FLASH_SIZE = 8 * 1024 * 1024
 APP_PARTITION_SIZE = 3 * 1024 * 1024
 OFFSETS = {
@@ -47,6 +47,8 @@ def main() -> None:
             raise SystemExit(f"{name} is empty")
     if data["bootloader.bin"][0] != 0xE9:
         raise SystemExit("bootloader.bin does not have the expected ESP image magic byte 0xE9")
+    if data["partitions.bin"][0] not in (0xAA, 0xEB):
+        raise SystemExit("partitions.bin does not have the expected ESP partition-table magic")
     firmware = data["firmware.bin"]
     if firmware[0] != 0xE9:
         raise SystemExit("firmware.bin does not have the expected ESP image magic byte 0xE9")
@@ -102,6 +104,11 @@ def main() -> None:
         for path in sorted(out_dir.iterdir()):
             if path.is_file() and path != archive:
                 zf.write(path, arcname=path.name)
+
+    with zipfile.ZipFile(archive, "r") as zf:
+        bad_member = zf.testzip()
+        if bad_member:
+            raise SystemExit(f"Archive integrity check failed for {bad_member}")
 
     print(f"Validated app image: {app_path} ({app_path.stat().st_size} bytes)")
     print(f"Validated full image: {full_path} ({full_path.stat().st_size} bytes)")

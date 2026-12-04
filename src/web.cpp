@@ -18,53 +18,193 @@ static bool uploadRequestActive = false;
 static String pendingBookPath;
 
 static const char INDEX_HTML[] PROGMEM = R"HTML(
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091321"><title>M5 TXT Reader</title><style>
-:root{color-scheme:dark;--bg:#081321;--panel:#111f32;--panel2:#172941;--line:#29415d;--text:#f2f6ff;--muted:#91a5bd;--mint:#68e0c2;--blue:#77a9ff;--amber:#ffc978;--red:#ff7f8e}*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 550px at 90% -10%,#24436a 0%,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}.wrap{max-width:760px;margin:auto;padding:20px 16px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 20px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#6ae2c1,#6fa3ff);display:grid;place-items:center;color:#071321;font-weight:900;font-size:19px;box-shadow:0 10px 32px #4bdcbb22}.brand h1{font-size:19px;margin:0;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px}.status{border:1px solid var(--line);border-radius:999px;padding:7px 10px;color:var(--mint);font-size:12px;white-space:nowrap}.card{background:linear-gradient(160deg,#14253a,#101c2d);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 14px 35px #0002}.card h2{font-size:16px;margin:0 0 6px}.muted{color:var(--muted)}.drop{border:1.5px dashed #46617f;border-radius:16px;padding:22px 14px;text-align:center;background:#0b1727;margin-top:14px}.drop strong{display:block;font-size:14px}.drop p{margin:5px 0 13px;color:var(--muted);font-size:12px}.btn{border:0;border-radius:12px;background:linear-gradient(120deg,#65dec0,#79aaff);padding:11px 15px;color:#071321;font-weight:750;font-size:13px;cursor:pointer}.btn:disabled{opacity:.55;cursor:default}.btn.secondary{background:#203550;color:var(--text);border:1px solid #36506e}.btn.danger{background:#3a2330;color:#ffabb4;border:1px solid #70404b}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.bar{height:7px;background:#23364e;border-radius:99px;overflow:hidden;margin-top:12px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--blue));transition:width .2s}.book{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #263a52}.book:last-child{border:0}.cover{width:40px;height:48px;flex:none;border-radius:9px;background:linear-gradient(145deg,#274d6a,#23324d);display:grid;place-items:center;color:var(--mint);font-size:19px}.info{min-width:0;flex:1}.title{font-weight:650;overflow-wrap:anywhere}.size{font-size:12px;color:var(--muted);margin-top:3px}.actions{display:flex;gap:6px}.actions button{padding:8px 10px;font-size:12px}.empty{text-align:center;padding:24px 8px;color:var(--muted)}.footer{margin-top:18px;color:#71859f;font-size:12px;text-align:center}.hint{font-size:12px;color:var(--muted);margin-top:11px}.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;transition:.25s;background:#203550;border:1px solid #426080;border-radius:12px;padding:10px 14px;max-width:90vw;box-shadow:0 10px 30px #0005;font-size:13px}.toast.show{opacity:1;transform:translate(-50%,0)}input[type=file]{display:none}@media(max-width:480px){.wrap{padding:15px 12px 30px}.card{padding:15px}.book{gap:9px}.actions button{padding:7px 8px}}
-</style></head><body><main class="wrap"><header class="top"><div class="brand"><div class="logo">TXT</div><div><h1>M5 TXT Reader</h1><div class="sub">Библиотека устройства StickS3</div></div></div><div class="status" id="status">● Подключено</div></header>
-<section class="card"><div class="row" style="justify-content:space-between"><div><h2>Добавить книги</h2><div class="muted" style="font-size:12px">Текстовые файлы UTF-8 · .txt</div></div><span class="muted" id="storage">Flash</span></div><div class="row" style="margin-top:12px"><label class="muted" for="target">Сохранять в:</label><select id="target" style="background:#0b1727;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px"><option value="flash">Внутренняя память</option><option value="sd" disabled>microSD</option></select></div><div class="drop"><strong>Перетащите TXT сюда</strong><p>или выберите один или несколько файлов на телефоне</p><label class="btn" for="files">Выбрать файлы</label><input id="files" type="file" accept=".txt,text/plain" multiple></div><div class="bar" id="progress"><i id="progressFill"></i></div><div class="hint" id="uploadText">TXT до 1 МБ на файл · место сохранения выбирается выше.</div></section>
-<section class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><h2>Моя библиотека</h2><div class="muted" style="font-size:12px" id="count">Загрузка списка…</div></div><button class="btn secondary" id="refresh">Обновить</button></div><div id="books"></div></section>
-<div class="footer">M5StickS3 TXT Reader v1.3.0 · Откройте книгу кнопкой на устройстве</div></main><div class="toast" id="toast"></div>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081321"><title>M5 TXT Reader</title>
+<style>
+:root{color-scheme:dark;--bg:#081321;--panel:#111f32;--panel2:#172941;--line:#29415d;--text:#f2f6ff;--muted:#91a5bd;--mint:#68e0c2;--blue:#77a9ff;--amber:#ffc978;--red:#ff8795}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(950px 520px at 90% -12%,#24436a 0%,transparent 58%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:980px;margin:auto;padding:20px 16px 46px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:5px 0 22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,var(--mint),var(--blue));display:grid;place-items:center;color:#071321;font-weight:950;font-size:19px;box-shadow:0 10px 32px #4bdcbb22}.brand h1{font-size:20px;line-height:1.15;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:5px}.status{border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--mint);font-size:12px;white-space:nowrap;background:#102338}
+.hero{border:1px solid #33516e;border-radius:22px;padding:20px;background:linear-gradient(115deg,#18364a,#14243a 60%,#192e48);box-shadow:0 18px 45px #0002}.hero h2{font-size:21px;margin:0 0 5px}.hero p{margin:0;color:#a8bdd1;font-size:13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:17px}.stat{border:1px solid #39536d;background:#0d1d30a8;border-radius:14px;padding:11px 13px}.stat strong{display:block;font-size:21px;color:var(--mint)}.stat span{font-size:11px;color:var(--muted)}
+.card{background:linear-gradient(160deg,#14253a,#101c2d);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 14px 35px #0002}.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.card h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.label{color:var(--muted);font-size:12px}.select,.search{background:#0b1727;color:var(--text);border:1px solid #36506e;border-radius:11px;padding:10px 12px;outline:none}.search{width:100%;min-width:170px}.select:focus,.search:focus{border-color:var(--mint);box-shadow:0 0 0 3px #68e0c21a}
+.drop{border:1.5px dashed #46617f;border-radius:16px;padding:22px 14px;text-align:center;background:#0b1727;margin-top:14px;transition:.18s}.drop.active{border-color:var(--mint);background:#102b34}.drop strong{display:block;font-size:15px}.drop p{margin:5px 0 13px;color:var(--muted);font-size:12px}
+.btn{border:0;border-radius:11px;background:linear-gradient(120deg,#65dec0,#79aaff);padding:10px 14px;color:#071321;font-weight:750;font-size:13px;transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:default;transform:none}.btn.secondary{background:#203550;color:var(--text);border:1px solid #36506e}.btn.danger{background:#3a2330;color:#ffabb4;border:1px solid #70404b}.btn.icon{padding:8px 10px;min-width:38px}.bar{height:7px;background:#23364e;border-radius:99px;overflow:hidden;margin-top:12px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--blue));transition:width .18s}.hint{font-size:12px;color:var(--muted);margin-top:10px}
+.reader{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.reader-title{font-weight:700;overflow-wrap:anywhere}.reader-meta{font-size:12px;color:var(--muted);margin-top:3px}.reader-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.reader-controls input{width:70px}
+.toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 150px 150px auto;gap:9px;margin:12px 0 14px}.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book{min-width:0;border:1px solid #2b4561;border-radius:15px;padding:13px;background:linear-gradient(150deg,#142940,#102036);display:flex;flex-direction:column;gap:10px}.book-top{display:flex;align-items:flex-start;gap:10px}.cover{width:39px;height:46px;flex:none;border-radius:10px;background:linear-gradient(145deg,#274d6a,#23324d);display:grid;place-items:center;color:var(--mint);font-weight:800;font-size:12px}.info{min-width:0;flex:1}.title{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;font-size:10px;border:1px solid #35516d;color:#aac0d7;background:#1a3048}.badge.sd{color:#9bc0ff;border-color:#3a5b88;background:#172b49}.badge.flash{color:#8cebd6;border-color:#326d64;background:#14332f}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:8px 10px;font-size:11px;flex:1}.favorite{color:var(--amber);background:#382f21;border:1px solid #675333}.empty{text-align:center;padding:30px 10px;color:var(--muted);border:1px dashed #344c65;border-radius:15px;grid-column:1/-1}
+.footer{margin-top:20px;color:#71859f;font-size:11px;text-align:center}.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;transition:.22s;background:#203550;border:1px solid #426080;border-radius:12px;padding:11px 15px;max-width:90vw;box-shadow:0 10px 30px #0005;font-size:13px;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}input[type=file]{display:none}
+dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b5875;border-radius:18px;padding:0;background:#0d1c2e;color:var(--text);box-shadow:0 25px 90px #0009}dialog::backdrop{background:#020811c9;backdrop-filter:blur(4px)}.modal-head{position:sticky;top:0;background:#14253a;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.modal-head strong{overflow-wrap:anywhere}.preview-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;max-height:65vh;overflow:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e4edf7}.modal-actions{display:flex;gap:7px}
+@media(max-width:680px){.wrap{padding:15px 12px 35px}.top{align-items:flex-start}.brand h1{font-size:18px}.status{font-size:10px;padding:7px 9px}.hero{padding:17px}.hero h2{font-size:19px}.toolbar{grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.book-grid{grid-template-columns:1fr}.reader{grid-template-columns:1fr}.reader-controls{justify-content:flex-start}.card{padding:15px}.stats{gap:7px}.stat{padding:9px}.stat strong{font-size:19px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+ <div class="brand"><div class="logo">TXT</div><div><h1>M5 TXT Reader</h1><div class="sub">Управление библиотекой StickS3</div></div></div>
+ <div class="status" id="status">● Подключение…</div>
+</header>
+<section class="hero">
+ <h2>Ваша библиотека — под рукой</h2>
+ <p>Загружайте книги по Wi-Fi, управляйте файлами и переключайте страницы прямо с телефона.</p>
+ <div class="stats">
+  <div class="stat"><strong id="totalCount">—</strong><span>КНИГ В БИБЛИОТЕКЕ</span></div>
+  <div class="stat"><strong id="flashCount">—</strong><span>ВО ВНУТРЕННЕЙ ПАМЯТИ</span></div>
+  <div class="stat"><strong id="sdCount">—</strong><span>НА microSD</span></div>
+ </div>
+</section>
+
+<section class="card">
+ <div class="card-head"><div><h2>Добавить книги</h2><div class="muted">TXT · UTF-8 · до 1 МБ на файл</div></div><span class="badge" id="storage">Flash</span></div>
+ <div class="row"><label class="label" for="target">Место сохранения</label><select class="select" id="target"><option value="flash">Внутренняя память</option><option value="sd" disabled>microSD</option></select></div>
+ <div class="drop" id="drop"><strong>Перетащите сюда TXT-файлы</strong><p>или выберите один или несколько файлов на телефоне</p><label class="btn" for="files">Выбрать файлы</label><input id="files" type="file" accept=".txt,text/plain" multiple></div>
+ <div class="bar"><i id="progressFill"></i></div><div class="hint" id="uploadText">Можно загрузить несколько книг за один раз. Существующий файл заменяется только после успешной загрузки.</div>
+</section>
+
+<section class="card">
+ <div class="card-head"><div><h2>Чтение на устройстве</h2><div class="muted">Удалённое управление текущей книгой</div></div><span class="badge" id="readerState">Не открыта</span></div>
+ <div class="reader">
+  <div><div class="reader-title" id="readerTitle">Откройте книгу из библиотеки</div><div class="reader-meta" id="readerMeta">Прогресс чтения появится здесь</div></div>
+  <div class="reader-controls">
+   <button class="btn secondary" data-reader="prev" title="Предыдущая страница">←</button>
+   <button class="btn secondary" data-reader="next" title="Следующая страница">→</button>
+   <input class="select" id="gotoPage" type="number" min="1" value="1" aria-label="Номер страницы">
+   <button class="btn secondary" id="gotoBtn">Перейти</button>
+   <button class="btn danger" data-reader="home">В библиотеку</button>
+  </div>
+ </div>
+ <div class="bar"><i id="readerProgress"></i></div>
+</section>
+
+<section class="card">
+ <div class="card-head"><div><h2>Библиотека</h2><div class="muted" id="count">Загрузка списка…</div></div><button class="btn secondary" id="refresh">Обновить</button></div>
+ <div class="toolbar">
+  <input class="search" id="search" type="search" placeholder="Поиск по названию книги…">
+  <select class="select" id="source"><option value="all">Все накопители</option><option value="flash">Внутренняя память</option><option value="sd">microSD</option><option value="favorite">Избранное ★</option></select>
+  <select class="select" id="sort"><option value="name">По названию</option><option value="size-desc">Сначала большие</option><option value="size-asc">Сначала маленькие</option></select>
+  <button class="btn secondary" id="clearSearch">Сбросить</button>
+ </div>
+ <div id="books" class="book-grid"></div>
+</section>
+<div class="footer">M5StickS3 TXT Reader v1.4.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+</main>
+<dialog id="preview">
+ <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
+ <pre class="preview-text" id="previewText">Загрузка…</pre>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
-const $=s=>document.querySelector(s);let toastTimer;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),2600)}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function fmt(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(2)+' МБ'}
-async function refresh(){try{const r=await fetch('/api/books');if(!r.ok)throw 0;const data=await r.json();$('#count').textContent=data.books.length+' книг';$('#storage').textContent=data.storage;const root=$('#books');root.innerHTML='';if(!data.books.length){root.innerHTML='<div class="empty">Пока нет книг.<br>Добавьте TXT-файл выше.</div>';return}for(const b of data.books){const row=document.createElement('div');row.className='book';row.innerHTML='<div class="cover">▤</div><div class="info"><div class="title"></div><div class="size"></div></div><div class="actions"><button class="btn secondary open">Открыть</button><button class="btn danger delete">×</button></div>';row.querySelector('.title').textContent=b.title;row.querySelector('.size').textContent=fmt(b.size)+' · '+(b.source||'Flash');row.querySelector('.open').onclick=()=>openBook(b.path);row.querySelector('.delete').onclick=()=>deleteBook(b.path,b.title);root.appendChild(row)}}catch(e){$('#count').textContent='Нет связи с устройством';toast('Не удалось получить список книг')}}
-async function openBook(path){try{const r=await fetch('/api/open?path='+encodeURIComponent(path),{method:'POST'});const d=await r.json();toast(d.ok?'Книга выбрана на устройстве':'Не удалось открыть книгу')}catch(e){toast('Ошибка связи')}}
-async function deleteBook(path,title){if(!confirm('Удалить «'+title+'» с устройства?'))return;try{const r=await fetch('/api/delete?path='+encodeURIComponent(path),{method:'POST'});const d=await r.json();toast(d.ok?'Книга удалена':'Не удалось удалить книгу');refresh()}catch(e){toast('Ошибка связи')}}
-function upload(files){
-  const selected=Array.from(files||[]);
-  const accepted=selected.filter(f=>/\.txt$/i.test(f.name)&&f.size<=1048576);
-  const rejected=selected.length-accepted.length;
-  if(!accepted.length){toast(rejected?'Нужны TXT-файлы до 1 МБ':'Выберите TXT-файл');return}
-  const fd=new FormData();
-  accepted.forEach(f=>fd.append('files',f,f.name));
-  const xhr=new XMLHttpRequest();
-  xhr.open('POST','/api/upload?target='+encodeURIComponent($('#target').value));
-  xhr.upload.onprogress=e=>{
-    if(e.lengthComputable){
-      const p=Math.round(e.loaded/e.total*100);
-      $('#progressFill').style.width=p+'%';
-      $('#uploadText').textContent='Загрузка: '+p+'%';
-    }
-  };
-  xhr.onload=()=>{
-    try{
-      const d=JSON.parse(xhr.responseText);
-      const message=d.ok?'Загружено файлов: '+accepted.length:(d.error||'Ошибка загрузки');
-      toast(rejected?message+' · пропущено: '+rejected:message);
-    }catch(e){toast('Устройство вернуло непонятный ответ')}
-    $('#progressFill').style.width='0%';
-    $('#uploadText').textContent='TXT до 1 МБ на файл · сохраняются во внутреннюю память устройства.';
-    $('#files').value='';
-    refresh();
-  };
-  xhr.onerror=()=>{
-    toast('Ошибка связи при загрузке');
-    $('#progressFill').style.width='0%';
-    $('#uploadText').textContent='Проверьте подключение к Wi-Fi StickS3-Reader.';
-  };
-  xhr.send(fd);
+const $=s=>document.querySelector(s);
+const state={books:[],favorites:new Set(JSON.parse(localStorage.getItem('m5txt-favorites')||'[]')),reader:null};
+let toastTimer;
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
+function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){if(n<1024)return n+' Б';if(n<1048576)return (n/1024).toFixed(1)+' КБ';return (n/1048576).toFixed(2)+' МБ'}
+function saveFavorites(){localStorage.setItem('m5txt-favorites',JSON.stringify([...state.favorites]))}
+function isSd(book){return String(book.path).startsWith('/sd/')}
+async function refresh(){
+ try{
+  const response=await fetch('/api/books',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();state.books=Array.isArray(data.books)?data.books:[];
+  $('#count').textContent=state.books.length+' книг · Flash и microSD';
+  $('#totalCount').textContent=state.books.length;
+  $('#flashCount').textContent=state.books.filter(b=>!isSd(b)).length;
+  $('#sdCount').textContent=state.books.filter(isSd).length;
+  $('#storage').textContent=data.storage||'Flash';
+  renderBooks();
+ }catch(error){$('#count').textContent='Нет связи с устройством';toast('Не удалось обновить библиотеку')}
 }
-$('#files').addEventListener('change',e=>upload(e.target.files));$('#refresh').onclick=refresh;$('#target').addEventListener('change',()=>{$('#uploadText').textContent='TXT до 1 МБ на файл · выбранное хранилище: '+($('#target').value==='sd'?'microSD':'внутренняя память')+'.'});const drop=$('.drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='var(--mint)'});drop.addEventListener('dragleave',()=>drop.style.borderColor='');drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='';upload(e.dataTransfer.files)});async function status(){try{const d=await(await fetch('/api/status')).json();$('#status').textContent='● '+d.clients+' подключ.';$('#storage').textContent=d.storage;$('#target').querySelector('option[value=sd]').disabled=!d.sd}catch(e){$('#status').textContent='● Нет связи'}}refresh();status();setInterval(status,5000);
-</script></body></html>
+function renderBooks(){
+ const query=$('#search').value.trim().toLocaleLowerCase();
+ const source=$('#source').value;
+ let list=state.books.filter(book=>{
+  const favorite=state.favorites.has(book.path);
+  const sourceOk=source==='all'||(source==='sd'&&isSd(book))||(source==='flash'&&!isSd(book))||(source==='favorite'&&favorite);
+  return sourceOk&&String(book.title).toLocaleLowerCase().includes(query);
+ });
+ const sort=$('#sort').value;
+ list.sort((a,b)=>sort==='size-desc'?b.size-a.size:sort==='size-asc'?a.size-b.size:String(a.title).localeCompare(String(b.title),'ru'));
+ const root=$('#books');root.innerHTML='';
+ if(!list.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=state.books.length?'Ничего не найдено. Измените поиск или фильтр.':'Пока нет книг. Загрузите первый TXT-файл выше.';root.appendChild(empty);return}
+ for(const book of list){
+  const card=document.createElement('article');card.className='book';
+  const sd=isSd(book);
+  const top=document.createElement('div');top.className='book-top';
+  const cover=document.createElement('div');cover.className='cover';cover.textContent='TXT';
+  const info=document.createElement('div');info.className='info';
+  const title=document.createElement('div');title.className='title';title.textContent=book.title;
+  const meta=document.createElement('div');meta.className='meta';
+  const badge=document.createElement('span');badge.className='badge '+(sd?'sd':'flash');badge.textContent=sd?'microSD':'Flash';
+  const size=document.createElement('span');size.textContent=fmt(book.size);
+  meta.append(badge,size);info.append(title,meta);top.append(cover,info);
+  const actions=document.createElement('div');actions.className='actions';
+  const open=document.createElement('button');open.className='btn';open.textContent='Открыть';open.onclick=()=>openBook(book.path);
+  const preview=document.createElement('button');preview.className='btn secondary';preview.textContent='Просмотр';preview.onclick=()=>showPreview(book);
+  const download=document.createElement('a');download.className='btn secondary';download.textContent='Скачать';download.href='/api/download?path='+encodeURIComponent(book.path);
+  const favorite=document.createElement('button');favorite.className='btn icon '+(state.favorites.has(book.path)?'favorite':'secondary');favorite.textContent=state.favorites.has(book.path)?'★':'☆';favorite.title='Добавить в избранное';favorite.onclick=()=>{if(state.favorites.has(book.path))state.favorites.delete(book.path);else state.favorites.add(book.path);saveFavorites();renderBooks()};
+  const remove=document.createElement('button');remove.className='btn icon danger';remove.textContent='×';remove.title='Удалить книгу';remove.onclick=()=>deleteBook(book.path,book.title);
+  actions.append(open,preview,download,favorite,remove);card.append(top,actions);root.appendChild(card);
+ }
+}
+async function openBook(path){
+ try{const response=await fetch('/api/open?path='+encodeURIComponent(path),{method:'POST'});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Open failed');toast('Книга отправлена на устройство');setTimeout(updateReader,350)}catch(error){toast('Не удалось открыть книгу')}
+}
+async function deleteBook(path,title){
+ if(!confirm('Удалить «'+title+'» с устройства?'))return;
+ try{const response=await fetch('/api/delete?path='+encodeURIComponent(path),{method:'POST'});const data=await response.json();if(!data.ok)throw Error(data.error||'Delete failed');state.favorites.delete(path);saveFavorites();toast('Книга удалена');refresh();updateReader()}catch(error){toast('Не удалось удалить книгу')}
+}
+async function showPreview(book){
+ const dialog=$('#preview');$('#previewTitle').textContent=book.title;$('#previewText').textContent='Загрузка текста…';$('#previewDownload').href='/api/download?path='+encodeURIComponent(book.path);
+ dialog.showModal();
+ try{const response=await fetch('/api/preview?path='+encodeURIComponent(book.path));if(!response.ok)throw Error();$('#previewText').textContent=await response.text()}catch(error){$('#previewText').textContent='Не удалось загрузить предпросмотр.'}
+}
+function upload(files){
+ const selected=Array.from(files||[]);const accepted=selected.filter(file=>/\.txt$/i.test(file.name)&&file.size<=1048576);const rejected=selected.length-accepted.length;
+ if(!accepted.length){toast('Выберите TXT-файлы размером до 1 МБ');return}
+ const form=new FormData();accepted.forEach(file=>form.append('files',file,file.name));
+ const xhr=new XMLHttpRequest();xhr.open('POST','/api/upload?target='+encodeURIComponent($('#target').value));
+ xhr.upload.onprogress=event=>{if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);$('#progressFill').style.width=percent+'%';$('#uploadText').textContent='Загрузка файлов: '+percent+'%'}};
+ xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(error){}
+  $('#progressFill').style.width='0%';$('#files').value='';
+  if(xhr.status>=200&&xhr.status<300&&data.ok){toast('Успешно загружено: '+accepted.length);$('#uploadText').textContent='Загрузка завершена. Библиотека обновляется.'}
+  else{toast(data.error||'Не удалось загрузить все файлы');$('#uploadText').textContent='Проверьте свободное место и подключение к устройству.'}
+  if(rejected)toast('Пропущено неподходящих файлов: '+rejected);refresh();
+ };
+ xhr.onerror=()=>{$('#progressFill').style.width='0%';toast('Ошибка связи во время загрузки')};
+ $('#uploadText').textContent='Подготовка загрузки…';xhr.send(form);
+}
+async function updateReader(){
+ try{
+  const response=await fetch('/api/reader',{cache:'no-store'});const data=await response.json();state.reader=data;
+  if(!data.open){$('#readerState').textContent='Не открыта';$('#readerTitle').textContent='Откройте книгу из библиотеки';$('#readerMeta').textContent='Прогресс чтения появится здесь';$('#readerProgress').style.width='0%';return}
+  $('#readerState').textContent='Чтение';$('#readerTitle').textContent=data.title;
+  $('#readerMeta').textContent='Страница '+data.page+' из '+data.pages+' · '+data.progress+'%';
+  $('#readerProgress').style.width=data.progress+'%';$('#gotoPage').max=data.pages;$('#gotoPage').value=data.page;
+ }catch(error){$('#readerState').textContent='Нет связи'}
+}
+async function readerAction(action,extra){
+ try{const response=await fetch('/api/reader/'+action+(extra||''),{method:'POST'});const data=await response.json();if(!data.ok)throw Error(data.error||'Reader action failed');updateReader()}catch(error){toast('Не удалось управлять чтением')}}
+$('#files').addEventListener('change',event=>upload(event.target.files));
+$('#refresh').onclick=()=>{refresh();updateReader()};
+$('#search').addEventListener('input',renderBooks);$('#source').addEventListener('change',renderBooks);$('#sort').addEventListener('change',renderBooks);
+$('#clearSearch').onclick=()=>{$('#search').value='';$('#source').value='all';$('#sort').value='name';renderBooks()};
+$('#target').addEventListener('change',()=>{$('#uploadText').textContent='Выбрано хранилище: '+($('#target').value==='sd'?'microSD':'внутренняя память')+'.'});
+$('#drop').addEventListener('dragover',event=>{event.preventDefault();$('#drop').classList.add('active')});
+$('#drop').addEventListener('dragleave',()=>$('#drop').classList.remove('active'));
+$('#drop').addEventListener('drop',event=>{event.preventDefault();$('#drop').classList.remove('active');upload(event.dataTransfer.files)});
+document.querySelectorAll('[data-reader]').forEach(button=>button.addEventListener('click',()=>readerAction(button.dataset.reader)));
+$('#gotoBtn').onclick=()=>{const page=Math.max(1,Number($('#gotoPage').value)||1);readerAction('goto','?page='+page)};
+$('#closePreview').onclick=()=>$('#preview').close();
+async function updateStatus(){
+ try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
+ catch(error){$('#status').textContent='● Нет связи'}
+}
+refresh();updateReader();updateStatus();setInterval(updateStatus,5000);setInterval(updateReader,2500);
+</script>
+</body></html>
 )HTML";
 
 static bool isTxtName(String name) {
@@ -86,15 +226,27 @@ static String jsonEscape(const String& input) {
     return out;
 }
 
+// Resolve only a path that is currently present in the TXT library. This keeps
+// download/preview/delete routes away from arbitrary filesystem paths.
 static String pathFromRequest() {
     String path = server.arg("path");
-    if ((path.startsWith(String(AppConfig::BOOKS_DIR) + "/") ||
-         path.startsWith("/sd/")) &&
-        path.indexOf("..") < 0 && path.indexOf('\\') < 0 &&
-        isTxtName(path)) return path;
-    String name = server.arg("name");
-    if (name.isEmpty()) return "";
-    return Storage.safeBookPath(name);
+    if (path.isEmpty() || path.indexOf("..") >= 0 ||
+        path.indexOf('\\') >= 0 || !isTxtName(path)) return "";
+    const std::vector<BookInfo> books = Storage.listBooks();
+    for (const BookInfo& book : books) {
+        if (book.path == path) return path;
+    }
+    return "";
+}
+
+static String safeDownloadName(const String& path) {
+    const int slash = path.lastIndexOf('/');
+    String name = slash >= 0 ? path.substring(slash + 1) : path;
+    name.replace('"', '_');
+    name.replace('\\', '_');
+    name.replace('\r', '_');
+    name.replace('\n', '_');
+    return name;
 }
 
 static void sendJson(bool ok, const String& error = "") {
@@ -137,11 +289,14 @@ static void handleUploadStream() {
             uploadFailed = true;
             uploadRequestFailed = true;
             if (uploadFile) uploadFile.close();
-            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) { fs::FS* fs = Storage.fsForPath(uploadTempPath); if (fs) fs->remove(Storage.physicalPath(uploadTempPath)); }
+            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
+                fs::FS* fs = Storage.fsForPath(uploadTempPath);
+                if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
+            }
             return;
         }
         if (!uploadFailed && uploadFile) {
-            size_t written = uploadFile.write(upload.buf, upload.currentSize);
+            const size_t written = uploadFile.write(upload.buf, upload.currentSize);
             if (written != upload.currentSize) {
                 uploadFailed = true;
                 uploadRequestFailed = true;
@@ -150,7 +305,10 @@ static void handleUploadStream() {
     } else if (upload.status == UPLOAD_FILE_END) {
         if (uploadFile) uploadFile.close();
         if (uploadFailed || uploadPath.isEmpty() || uploadTempPath.isEmpty()) {
-            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) { fs::FS* fs = Storage.fsForPath(uploadTempPath); if (fs) fs->remove(Storage.physicalPath(uploadTempPath)); }
+            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
+                fs::FS* fs = Storage.fsForPath(uploadTempPath);
+                if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
+            }
         } else {
             // Keep the old book intact until the incoming file has been fully written.
             String backupPath = uploadPath + ".bak";
@@ -160,8 +318,8 @@ static void handleUploadStream() {
             const String backupPhysical = Storage.physicalPath(backupPath);
             const bool hadOriginal = Storage.exists(uploadPath);
             if (Storage.exists(backupPath)) targetFs->remove(backupPhysical);
-            bool backedUp = !hadOriginal || targetFs->rename(finalPhysical, backupPhysical);
-            bool installed = backedUp && targetFs->rename(tempPhysical, finalPhysical);
+            const bool backedUp = !hadOriginal || targetFs->rename(finalPhysical, backupPhysical);
+            const bool installed = backedUp && targetFs->rename(tempPhysical, finalPhysical);
             if (!installed) {
                 if (Storage.exists(uploadTempPath)) targetFs->remove(tempPhysical);
                 if (backedUp && hadOriginal && Storage.exists(backupPath))
@@ -176,12 +334,46 @@ static void handleUploadStream() {
         uploadTempPath = "";
     } else if (upload.status == UPLOAD_FILE_ABORTED) {
         if (uploadFile) uploadFile.close();
-        if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) { fs::FS* fs = Storage.fsForPath(uploadTempPath); if (fs) fs->remove(Storage.physicalPath(uploadTempPath)); }
+        if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
+            fs::FS* fs = Storage.fsForPath(uploadTempPath);
+            if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
+        }
         uploadPath = "";
         uploadTempPath = "";
         uploadFailed = true;
         uploadRequestFailed = true;
     }
+}
+
+static void handleBookText(bool download) {
+    const String path = pathFromRequest();
+    if (path.isEmpty()) { server.send(404, "text/plain; charset=utf-8", "TXT file not found"); return; }
+    fs::FS* filesystem = Storage.fsForPath(path);
+    if (!filesystem) { server.send(404, "text/plain; charset=utf-8", "Storage unavailable"); return; }
+    File file = filesystem->open(Storage.physicalPath(path), FILE_READ);
+    if (!file || file.isDirectory()) { server.send(404, "text/plain; charset=utf-8", "TXT file not found"); return; }
+    server.sendHeader("Cache-Control", "no-store");
+    if (download) {
+        server.sendHeader("Content-Disposition", "attachment; filename=\"" + safeDownloadName(path) + "\"");
+    } else {
+        server.sendHeader("Content-Disposition", "inline; filename=\"" + safeDownloadName(path) + "\"");
+    }
+    server.streamFile(file, "text/plain; charset=utf-8");
+    file.close();
+}
+
+static void sendReaderState() {
+    if (!Reader.hasBook()) {
+        server.send(200, "application/json; charset=utf-8",
+                    R"({"open":false,"title":"","page":0,"pages":0,"progress":0})");
+        return;
+    }
+    String body = String(R"({"open":true,"title":")") + jsonEscape(Reader.title()) +
+                  R"(","path":")" + jsonEscape(Reader.currentPath()) +
+                  R"(","page":)" + String(Reader.pageIndex() + 1) +
+                  R"(,"pages":)" + String(Reader.pageCount()) +
+                  R"(,"progress":)" + String(Reader.progressPercent()) + "}";
+    server.send(200, "application/json; charset=utf-8", body);
 }
 
 void startWiFiAndWeb() {
@@ -204,26 +396,33 @@ void startWiFiAndWeb() {
         server.send(200, "application/json; charset=utf-8", body);
     });
     server.on("/api/books", HTTP_GET, []() {
-        std::vector<BookInfo> books = Storage.listBooks();
+        const std::vector<BookInfo> books = Storage.listBooks();
+        size_t flashCount = 0;
+        size_t sdCount = 0;
         String body = String(R"({"storage":")") + jsonEscape(Storage.storageName()) + R"(","books":[)";
         for (size_t i = 0; i < books.size(); ++i) {
             if (i) body += ',';
+            const bool sd = books[i].path.startsWith("/sd/");
+            if (sd) ++sdCount; else ++flashCount;
             body += String(R"({"path":")") + jsonEscape(books[i].path) +
                     R"(","title":")" + jsonEscape(books[i].title) +
-                    R"(","source":")" + String(books[i].path.startsWith("/sd/") ? "microSD" : "Flash") +
+                    R"(","source":")" + String(sd ? "microSD" : "Flash") +
                     R"(","size":)" + String(static_cast<uint32_t>(books[i].size)) + "}";
         }
-        body += "]}";
+        body += String(R"(],"flashCount":)") + String(flashCount) +
+                R"(,"sdCount":)" + String(sdCount) + "}";
         server.send(200, "application/json; charset=utf-8", body);
     });
     server.on("/api/open", HTTP_POST, []() {
-        String path = pathFromRequest();
-        if (path.isEmpty() || !Storage.exists(path)) { sendJson(false, "Файл не найден"); return; }
+        const String path = pathFromRequest();
+        if (path.isEmpty()) { sendJson(false, "Файл не найден"); return; }
         pendingBookPath = path;
         sendJson(true);
     });
+    server.on("/api/preview", HTTP_GET, []() { handleBookText(false); });
+    server.on("/api/download", HTTP_GET, []() { handleBookText(true); });
     server.on("/api/delete", HTTP_POST, []() {
-        String path = pathFromRequest();
+        const String path = pathFromRequest();
         if (path.isEmpty()) { sendJson(false, "Некорректный путь"); return; }
         const bool wasOpen = path == Reader.currentPath();
         const bool ok = Storage.removeBook(path);
@@ -234,6 +433,31 @@ void startWiFiAndWeb() {
             returnToLibrary();
         }
         sendJson(ok, ok ? "" : "Не удалось удалить файл");
+    });
+    server.on("/api/reader", HTTP_GET, []() { sendReaderState(); });
+    server.on("/api/reader/next", HTTP_POST, []() {
+        if (!Reader.hasBook()) { sendJson(false, "Нет открытой книги"); return; }
+        Reader.nextPage(); drawReaderScreen(); sendJson(true);
+    });
+    server.on("/api/reader/prev", HTTP_POST, []() {
+        if (!Reader.hasBook()) { sendJson(false, "Нет открытой книги"); return; }
+        Reader.previousPage(); drawReaderScreen(); sendJson(true);
+    });
+    server.on("/api/reader/goto", HTTP_POST, []() {
+        if (!Reader.hasBook()) { sendJson(false, "Нет открытой книги"); return; }
+        const String value = server.arg("page");
+        if (value.isEmpty()) { sendJson(false, "Не указан номер страницы"); return; }
+        const long page = value.toInt();
+        if (page < 1 || page > static_cast<long>(Reader.pageCount())) {
+            sendJson(false, "Номер страницы вне диапазона");
+            return;
+        }
+        Reader.setPage(static_cast<uint32_t>(page - 1));
+        drawReaderScreen(); sendJson(true);
+    });
+    server.on("/api/reader/home", HTTP_POST, []() {
+        if (!Reader.hasBook()) { sendJson(false, "Нет открытой книги"); return; }
+        returnToLibrary(); sendJson(true);
     });
     server.on("/api/upload", HTTP_POST, []() {
         const bool failed = uploadRequestFailed;
