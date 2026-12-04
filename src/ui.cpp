@@ -3,6 +3,7 @@
 #include "storage.h"
 #include "reader.h"
 #include "web.h"
+#include "settings.h"
 #include <M5Unified.h>
 #include <M5GFX.h>
 #include "fonts/reader_cyrillic.h"
@@ -245,11 +246,18 @@ void drawReaderScreen() {
     M5.Display.fillRoundRect(paperX, paperY, paperW, paperH, 9, AppConfig::UI_PAPER);
     M5.Display.drawRoundRect(paperX, paperY, paperW, paperH, 9, AppConfig::UI_PAPER_LINE);
 
-    M5.Display.setTextColor(AppConfig::UI_INK);
+    const ReaderSettingsData settings = getReaderSettings();
+    const uint16_t paperColor = settings.darkPaper ? 0x18E3 : AppConfig::UI_PAPER;
+    const uint16_t inkColor = settings.darkPaper ? 0xFFFF : AppConfig::UI_INK;
+    M5.Display.fillRoundRect(paperX, paperY, paperW, paperH, 9, paperColor);
+    M5.Display.drawRoundRect(paperX, paperY, paperW, paperH, 9,
+                             settings.darkPaper ? AppConfig::UI_LINE : AppConfig::UI_PAPER_LINE);
+    M5.Display.setTextSize(settings.textScale);
+    M5.Display.setTextColor(inkColor);
     String pageText = Reader.currentPageText();
     int y = paperY + 9;
     int start = 0;
-    const int lineStep = 17;
+    const int lineStep = static_cast<int>(17.0f * settings.textScale);
     while (start <= pageText.length() && y < paperY + paperH - 7) {
         int end = pageText.indexOf('\n', start);
         if (end < 0) end = pageText.length();
@@ -260,5 +268,6 @@ void drawReaderScreen() {
         start = end + 1;
     }
 
+    M5.Display.setTextSize(1.0f);
     drawFooter("A  СЛЕДУЮЩАЯ   B  НАЗАД · УДЕРЖ. ВЫХОД");
 }
