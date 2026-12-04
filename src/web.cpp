@@ -688,6 +688,8 @@ bool toggleWiFi() {
     return wifiEnabled;
 }
 
+bool wifiIsEnabled() { return wifiEnabled; }
+
 bool takePendingBook(String& path) {
     if (pendingBookPath.isEmpty()) return false;
     path = pendingBookPath;
