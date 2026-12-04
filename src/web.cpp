@@ -16,6 +16,7 @@ static size_t uploadBytes = 0;
 static bool uploadFailed = false;
 static bool uploadRequestFailed = false;
 static bool uploadRequestActive = false;
+static uint16_t uploadRequestSuccessCount = 0;
 static String pendingBookPath;
 
 static const char INDEX_HTML[] PROGMEM = R"HTML(
@@ -104,7 +105,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
  </div>
  <div id="books" class="book-grid"></div>
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.5.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.6.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -114,7 +115,8 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 
 <script>
 const $=s=>document.querySelector(s);
-const state={books:[],favorites:new Set(JSON.parse(localStorage.getItem('m5txt-favorites')||'[]')),reader:null};
+function loadFavorites(){try{const value=JSON.parse(localStorage.getItem('m5txt-favorites')||'[]');return Array.isArray(value)?value:[]}catch(error){return []}}
+const state={books:[],favorites:new Set(loadFavorites()),reader:null};
 let toastTimer;
 function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
 function esc(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -181,12 +183,13 @@ function upload(files){
  const selected=Array.from(files||[]);const accepted=selected.filter(file=>/\.txt$/i.test(file.name)&&file.size<=1048576);const rejected=selected.length-accepted.length;
  if(!accepted.length){toast('Выберите TXT-файлы размером до 1 МБ');return}
  const form=new FormData();accepted.forEach(file=>form.append('files',file,file.name));
+ $('#uploadText').textContent='Подготовлено файлов: '+accepted.length+'. Начинается передача…';
  const xhr=new XMLHttpRequest();xhr.open('POST','/api/upload?target='+encodeURIComponent($('#target').value));
  xhr.upload.onprogress=event=>{if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);$('#progressFill').style.width=percent+'%';$('#uploadText').textContent='Загрузка файлов: '+percent+'%'}};
  xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(error){}
   $('#progressFill').style.width='0%';$('#files').value='';
-  if(xhr.status>=200&&xhr.status<300&&data.ok){toast('Успешно загружено: '+accepted.length);$('#uploadText').textContent='Загрузка завершена. Библиотека обновляется.'}
-  else{toast(data.error||'Не удалось загрузить все файлы');$('#uploadText').textContent='Проверьте свободное место и подключение к устройству.'}
+  if(xhr.status>=200&&xhr.status<300&&data.ok){const count=Number(data.uploaded)||0;toast('Загружено файлов: '+count);$('#uploadText').textContent='Готово: '+count+' из '+accepted.length+' файлов сохранено.'}
+  else{toast(data.error||'Не удалось загрузить файлы');$('#uploadText').textContent='Загрузка завершилась с ошибкой. Успешно сохранено: '+(Number(data.uploaded)||0)+'. Проверьте свободное место.'}
   if(rejected)toast('Пропущено неподходящих файлов: '+rejected);refresh();
  };
  xhr.onerror=()=>{$('#progressFill').style.width='0%';toast('Ошибка связи во время загрузки')};
@@ -300,6 +303,7 @@ static void handleUploadStream() {
     if (upload.status == UPLOAD_FILE_START) {
         if (!uploadRequestActive) {
             uploadRequestFailed = false;
+            uploadRequestSuccessCount = 0;
             uploadRequestActive = true;
         }
         uploadBytes = 0;
@@ -365,8 +369,10 @@ static void handleUploadStream() {
                     targetFs->rename(backupPhysical, finalPhysical);
                 uploadFailed = true;
                 uploadRequestFailed = true;
-            } else if (hadOriginal && Storage.exists(backupPath)) {
-                targetFs->remove(backupPhysical);
+            } else {
+                ++uploadRequestSuccessCount;
+                if (hadOriginal && Storage.exists(backupPath))
+                    targetFs->remove(backupPhysical);
             }
         }
         uploadPath = "";
@@ -481,16 +487,25 @@ void startWiFiAndWeb() {
         server.send(200, "application/json; charset=utf-8", body);
     });
     server.on("/api/settings", HTTP_POST, []() {
-        const int brightness = server.arg("brightness").toInt();
-        const float scale = server.arg("scale").toFloat();
+        const String brightnessValue = server.arg("brightness");
+        const String scaleValue = server.arg("scale");
         const String darkValue = server.arg("dark");
+        char* brightnessEnd = nullptr;
+        const long parsedBrightness = strtol(brightnessValue.c_str(), &brightnessEnd, 10);
+        const bool validBrightness = !brightnessValue.isEmpty() &&
+                                     brightnessEnd == brightnessValue.c_str() + brightnessValue.length();
+        const bool validScale = scaleValue == "1" || scaleValue == "1.1" ||
+                                scaleValue == "1.2" || scaleValue == "1.3";
         if (!server.hasArg("brightness") || !server.hasArg("scale") ||
+            !validBrightness || !validScale ||
             (darkValue != "0" && darkValue != "1")) {
             sendJson(false, "Некорректные параметры настроек");
             return;
         }
         const String currentPath = Reader.currentPath();
         const uint32_t currentPage = Reader.pageIndex();
+        const int brightness = static_cast<int>(parsedBrightness);
+        const float scale = scaleValue.toFloat();
         if (!updateReaderSettings(brightness, scale, darkValue == "1")) {
             sendJson(false, "Яркость должна быть от 30 до 255");
             return;
@@ -530,11 +545,17 @@ void startWiFiAndWeb() {
     });
     server.on("/api/upload", HTTP_POST, []() {
         const bool failed = uploadRequestFailed;
-        if (!failed) { refreshBookList(); if (!isReaderScreen()) drawLibraryScreen(); }
+        const uint16_t uploaded = uploadRequestSuccessCount;
+        if (uploaded > 0) { refreshBookList(); if (!isReaderScreen()) drawLibraryScreen(); }
         uploadRequestActive = false;
         uploadRequestFailed = false;
+        uploadRequestSuccessCount = 0;
         uploadFailed = false;
-        sendJson(!failed, failed ? "Один или несколько файлов не загружены: проверьте формат, размер и свободную память" : "");
+        String body = String("{\\"ok\\":") + (failed ? "false" : "true") +
+                      ",\\"uploaded\\":" + String(uploaded);
+        if (failed) body += ",\\"error\\":\\"Один или несколько файлов не загружены: проверьте формат, размер и свободную память\\"";
+        body += "}";
+        server.send(failed ? 400 : 200, "application/json; charset=utf-8", body);
     }, handleUploadStream);
     server.onNotFound([]() {
         server.send(404, "text/plain; charset=utf-8", "Not found. Open http://192.168.4.1/");
