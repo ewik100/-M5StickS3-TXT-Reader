@@ -3,6 +3,7 @@
 #include "storage.h"
 #include "reader.h"
 #include "ui.h"
+#include "settings.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <LittleFS.h>
@@ -34,6 +35,11 @@ button,input,select{font:inherit}button{cursor:pointer}.wrap{max-width:980px;mar
 .drop{border:1.5px dashed #46617f;border-radius:16px;padding:22px 14px;text-align:center;background:#0b1727;margin-top:14px;transition:.18s}.drop.active{border-color:var(--mint);background:#102b34}.drop strong{display:block;font-size:15px}.drop p{margin:5px 0 13px;color:var(--muted);font-size:12px}
 .btn{border:0;border-radius:11px;background:linear-gradient(120deg,#65dec0,#79aaff);padding:10px 14px;color:#071321;font-weight:750;font-size:13px;transition:transform .15s,filter .15s}.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:disabled{opacity:.5;cursor:default;transform:none}.btn.secondary{background:#203550;color:var(--text);border:1px solid #36506e}.btn.danger{background:#3a2330;color:#ffabb4;border:1px solid #70404b}.btn.icon{padding:8px 10px;min-width:38px}.bar{height:7px;background:#23364e;border-radius:99px;overflow:hidden;margin-top:12px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--blue));transition:width .18s}.hint{font-size:12px;color:var(--muted);margin-top:10px}
 .reader{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}.reader-title{font-weight:700;overflow-wrap:anywhere}.reader-meta{font-size:12px;color:var(--muted);margin-top:3px}.reader-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.reader-controls input{width:70px}
+.setting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.setting{display:flex;flex-direction:column;gap:7px;min-width:0}
+.setting input[type=range]{width:100%;accent-color:var(--mint)}
+.setting .select{width:100%}
+@media(max-width:680px){.setting-grid{grid-template-columns:1fr}}
 .toolbar{display:grid;grid-template-columns:minmax(180px,1fr) 150px 150px auto;gap:9px;margin:12px 0 14px}.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.book{min-width:0;border:1px solid #2b4561;border-radius:15px;padding:13px;background:linear-gradient(150deg,#142940,#102036);display:flex;flex-direction:column;gap:10px}.book-top{display:flex;align-items:flex-start;gap:10px}.cover{width:39px;height:46px;flex:none;border-radius:10px;background:linear-gradient(145deg,#274d6a,#23324d);display:grid;place-items:center;color:var(--mint);font-weight:800;font-size:12px}.info{min-width:0;flex:1}.title{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.badge{display:inline-flex;align-items:center;padding:3px 7px;border-radius:99px;font-size:10px;border:1px solid #35516d;color:#aac0d7;background:#1a3048}.badge.sd{color:#9bc0ff;border-color:#3a5b88;background:#172b49}.badge.flash{color:#8cebd6;border-color:#326d64;background:#14332f}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:8px 10px;font-size:11px;flex:1}.favorite{color:var(--amber);background:#382f21;border:1px solid #675333}.empty{text-align:center;padding:30px 10px;color:var(--muted);border:1px dashed #344c65;border-radius:15px;grid-column:1/-1}
 .footer{margin-top:20px;color:#71859f;font-size:11px;text-align:center}.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;transition:.22s;background:#203550;border:1px solid #426080;border-radius:12px;padding:11px 15px;max-width:90vw;box-shadow:0 10px 30px #0005;font-size:13px;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}input[type=file]{display:none}
 dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b5875;border-radius:18px;padding:0;background:#0d1c2e;color:var(--text);box-shadow:0 25px 90px #0009}dialog::backdrop{background:#020811c9;backdrop-filter:blur(4px)}.modal-head{position:sticky;top:0;background:#14253a;padding:14px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line)}.modal-head strong{overflow-wrap:anywhere}.preview-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:18px;max-height:65vh;overflow:auto;font:14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#e4edf7}.modal-actions{display:flex;gap:7px}
@@ -76,6 +82,16 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
   </div>
  </div>
  <div class="bar"><i id="readerProgress"></i></div>
+</section>
+
+<section class="card">
+ <div class="card-head"><div><h2>Настройки экрана</h2><div class="muted">Сохраняются в памяти устройства</div></div><span class="badge">Устройство</span></div>
+ <div class="setting-grid">
+  <label class="setting"><span class="label">Яркость <b id="brightnessValue">160</b></span><input id="brightness" type="range" min="30" max="255" value="160"></label>
+  <label class="setting"><span class="label">Размер текста</span><select class="select" id="fontScale"><option value="1">Обычный</option><option value="1.1">Крупнее</option><option value="1.2">Большой</option><option value="1.3">Очень большой</option></select></label>
+  <label class="setting"><span class="label">Стиль страницы</span><select class="select" id="paperTheme"><option value="0">Тёплая бумага</option><option value="1">Тёмная страница</option></select></label>
+ </div>
+ <div class="hint" id="settingsHint">Изменения применяются сразу и сохраняются после перезапуска.</div>
 </section>
 
 <section class="card">
@@ -198,11 +214,34 @@ $('#drop').addEventListener('drop',event=>{event.preventDefault();$('#drop').cla
 document.querySelectorAll('[data-reader]').forEach(button=>button.addEventListener('click',()=>readerAction(button.dataset.reader)));
 $('#gotoBtn').onclick=()=>{const page=Math.max(1,Number($('#gotoPage').value)||1);readerAction('goto','?page='+page)};
 $('#closePreview').onclick=()=>$('#preview').close();
+async function loadSettings(){
+ try{
+  const response=await fetch('/api/settings',{cache:'no-store'});if(!response.ok)throw Error();
+  const data=await response.json();
+  $('#brightness').value=data.brightness;$('#brightnessValue').textContent=data.brightness;
+  $('#fontScale').value=String(data.textScale);$('#paperTheme').value=data.darkPaper?'1':'0';
+ }catch(error){$('#settingsHint').textContent='Не удалось загрузить настройки экрана.'}
+}
+async function saveSettings(){
+ const params=new URLSearchParams({brightness:$('#brightness').value,scale:$('#fontScale').value,dark:$('#paperTheme').value});
+ try{
+  const response=await fetch('/api/settings?'+params.toString(),{method:'POST'});
+  const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Ошибка');
+  $('#brightnessValue').textContent=$('#brightness').value;
+  $('#settingsHint').textContent='Настройки сохранены.';
+  toast('Настройки экрана применены');
+ }catch(error){$('#settingsHint').textContent='Не удалось сохранить настройки.';toast('Ошибка сохранения настроек')}
+}
+$('#brightness').addEventListener('input',()=>$('#brightnessValue').textContent=$('#brightness').value);
+$('#brightness').addEventListener('change',saveSettings);
+$('#fontScale').addEventListener('change',saveSettings);
+$('#paperTheme').addEventListener('change',saveSettings);
+
 async function updateStatus(){
  try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
  catch(error){$('#status').textContent='● Нет связи'}
 }
-refresh();updateReader();updateStatus();setInterval(updateStatus,5000);setInterval(updateReader,2500);
+refresh();updateReader();updateStatus();loadSettings();setInterval(updateStatus,5000);setInterval(updateReader,2500);
 </script>
 </body></html>
 )HTML";
@@ -433,6 +472,29 @@ void startWiFiAndWeb() {
             returnToLibrary();
         }
         sendJson(ok, ok ? "" : "Не удалось удалить файл");
+    });
+    server.on("/api/settings", HTTP_GET, []() {
+        const ReaderSettingsData settings = getReaderSettings();
+        String body = String(R"({"brightness":)") + String(settings.brightness) +
+                      R"(,"textScale":)" + String(settings.textScale, 1) +
+                      R"(,"darkPaper":)" + String(settings.darkPaper ? "true" : "false") + "}";
+        server.send(200, "application/json; charset=utf-8", body);
+    });
+    server.on("/api/settings", HTTP_POST, []() {
+        const int brightness = server.arg("brightness").toInt();
+        const float scale = server.arg("scale").toFloat();
+        const String darkValue = server.arg("dark");
+        if (!server.hasArg("brightness") || !server.hasArg("scale") ||
+            (darkValue != "0" && darkValue != "1")) {
+            sendJson(false, "Некорректные параметры настроек");
+            return;
+        }
+        if (!updateReaderSettings(brightness, scale, darkValue == "1")) {
+            sendJson(false, "Яркость должна быть от 30 до 255");
+            return;
+        }
+        if (isReaderScreen()) drawReaderScreen();
+        sendJson(true);
     });
     server.on("/api/reader", HTTP_GET, []() { sendReaderState(); });
     server.on("/api/reader/next", HTTP_POST, []() {
