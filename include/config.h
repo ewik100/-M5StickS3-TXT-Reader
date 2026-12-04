@@ -4,7 +4,7 @@
 
 namespace AppConfig {
 static constexpr char APP_NAME[] = "M5 TXT Reader";
-static constexpr char APP_VERSION[] = "1.6.2";
+static constexpr char APP_VERSION[] = "1.7.0";
 static constexpr char WIFI_SSID[] = "StickS3-Reader";
 static constexpr char WIFI_PASSWORD[] = "readbooks"; // Change before sharing the device with others.
 static constexpr char WIFI_IP[] = "192.168.4.1";
