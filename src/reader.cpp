@@ -13,7 +13,7 @@ static String basenameWithoutExtension(const String& path) {
 }
 
 bool TxtReader::open(const String& path) {
-    close();
+    // Keep the current book visible until the replacement has been fully read.
     if (!Storage.exists(path)) return false;
 
     fs::FS* filesystem = Storage.fsForPath(path);
@@ -37,11 +37,13 @@ bool TxtReader::open(const String& path) {
         text += static_cast<char>(c);
     }
     file.close();
+    if (text.length() != size) return false;
 
     if (text.startsWith("\xEF\xBB\xBF")) text.remove(0, 3); // UTF-8 BOM.
     text.replace("\r\n", "\n");
     text.replace('\r', '\n');
 
+    close();
     _path = path;
     _title = basenameWithoutExtension(path);
     paginate(text);
