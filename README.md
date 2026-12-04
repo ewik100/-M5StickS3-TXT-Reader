@@ -1,6 +1,6 @@
 # M5StickS3 TXT Reader
 
-**Version:** 1.6.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
+**Version:** 1.7.1 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
 A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
 
@@ -8,7 +8,14 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 
 ![M5StickS3 TXT Reader interface preview](docs/ui-preview.svg)
 
-## What's new in 1.6.0
+## What's new in 1.7.1
+
+- Added real Library / Settings / Wi-Fi tabs in the phone web panel.
+- Added a Wi-Fi page showing the AP name, password, and local address, plus a copy-password action and a web control to stop the access point.
+- Wi-Fi can be re-enabled from the device by holding KEY2 (B) for about one second while in the library.
+- Full book management and reading use internal LittleFS Flash; microSD is optional and is detected only as an additional store.
+- Wi-Fi AP startup status is now checked, and the password API response is marked no-store.
+- Opening an invalid or unreadable book no longer closes the book that is already open.
 
 - First-install filesystem initialization formats only when no previous-install marker exists; later mount failures never trigger formatting. If Flash is unavailable but microSD is mounted, the reader can still start from the card.
 - Upload responses report the actual number of successfully committed files, including partial batch failures.
@@ -34,14 +41,25 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 
 ## Features
 
-- Wi-Fi access point: `StickS3-Reader`, password `readbooks`, local web panel at `http://192.168.4.1/`.
+- Wi-Fi access point: `StickS3-Reader`, password `readbooks`, local web panel at `http://192.168.4.1/`. The web panel includes a Wi-Fi page with the credentials and a disconnect control.
 - Upload one or more TXT books from a phone or computer.
-- Browse TXT files from both internal Flash and external microSD in one library.
+- Browse TXT files from internal Flash without a microSD card; an external microSD module is optional and adds a second storage location.
 - Search, filter, sort, preview, download, open, and delete books from the web panel.
 - Favorites are stored locally in the browser that marked them. Display brightness, text scale, and reader page theme are saved on the device.
 - Remote page navigation and page jump from the phone.
 - UTF-8 / Russian text, pagination, progress indicator, and remembered reading position.
 - Maximum uploaded TXT size: 1 MiB per file.
+
+## Quick start without microSD
+
+1. Install the **M5Launcher app-only BIN** for the StickS3 (do not use the 8 MB full image as a Launcher application).
+2. Turn on the device and wait for the library screen.
+3. On the phone, connect to Wi-Fi `StickS3-Reader` using password `readbooks`. The access point is local-only; it does not provide internet access.
+4. Open `http://192.168.4.1/` in the phone browser. Use the Library tab to upload TXT files to **Internal Flash**. The SD option remains disabled when no card is detected.
+5. Open books from the library. Your reading position and display settings are stored on the device.
+6. To stop the network, use **Wi-Fi & Network → Disable Wi-Fi**, or hold KEY2/B for about one second on the device while in the library. To turn it on again, hold KEY2/B again.
+
+No microSD card or external SD module is needed for these steps.
 
 ## Controls
 
@@ -62,7 +80,7 @@ StickS3 has no built-in microSD slot. External storage requires a compatible SPI
 | MOSI | 6 |
 | CS | 7 |
 
-The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, the internal Flash library remains available. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
+The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, internal Flash (LittleFS) remains the primary storage and the complete library, upload, read, preview, download, and delete workflows remain available. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
 
 The SD card/module must be electrically compatible with the StickS3 interface. Do not connect a bare SD card directly to GPIO. For board pin references, see the official [M5Stack StickS3 documentation](https://docs.m5stack.com/en/core/StickS3).
 
