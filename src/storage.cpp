@@ -56,15 +56,24 @@ bool BookStorage::begin() {
  }
 
  _sdFS = nullptr;
+ _sdLastProbeMs = millis();
  // StickS3 Hat2 SPI bus: SCK=5, MISO=4, MOSI=6, CS=7.
  if (AppConfig::SD_CS_PIN>=0 && AppConfig::SD_SCK_PIN>=0 &&
      AppConfig::SD_MISO_PIN>=0 && AppConfig::SD_MOSI_PIN>=0) {
   SPI.begin(AppConfig::SD_SCK_PIN,AppConfig::SD_MISO_PIN,AppConfig::SD_MOSI_PIN,AppConfig::SD_CS_PIN);
   if (SD.begin(AppConfig::SD_CS_PIN,SPI,20000000)) {
-   _sdFS=&SD;
-   if (!_sdFS->exists(AppConfig::BOOKS_DIR)) _sdFS->mkdir(AppConfig::BOOKS_DIR);
-   Serial.println("External microSD mounted");
-  } else Serial.println("External microSD not found");
+   File root = SD.open("/", FILE_READ);
+   const bool rootReady = root && root.isDirectory();
+   if (root) root.close();
+   if (rootReady) {
+    _sdFS=&SD;
+    if (!_sdFS->exists(AppConfig::BOOKS_DIR)) _sdFS->mkdir(AppConfig::BOOKS_DIR);
+    Serial.println("External microSD mounted");
+   } else {
+    SD.end();
+    Serial.println("External microSD could not be verified");
+   }
+  } else Serial.println("External microSD not found; continuing with internal Flash");
  }
  if (!_flashFS && !_sdFS) {
   Serial.println("No usable storage is available");
@@ -77,6 +86,50 @@ fs::FS* BookStorage::fsForPath(const String& path) const { return path.startsWit
 String BookStorage::physicalPath(const String& path) const { return path.startsWith("/sd/") ? path.substring(3) : path; }
 bool BookStorage::isUsingSD() const { return _sdFS!=nullptr; }
 bool BookStorage::externalMounted() const { return _sdFS!=nullptr; }
+
+bool BookStorage::pollExternalStorage() {
+ const uint32_t now = millis();
+ if (now - _sdLastProbeMs < 1800) return false;
+ _sdLastProbeMs = now;
+
+ if (_sdFS) {
+  // Opening the root directory performs real filesystem I/O. This is more
+  // useful for SPI hot-plug detection than cardType(), which is cached.
+  File root = _sdFS->open("/", FILE_READ);
+  const bool available = root && root.isDirectory();
+  if (root) root.close();
+  if (available) return false;
+
+  _sdFS = nullptr;
+  SD.end();
+  Serial.println("External microSD removed or unavailable; internal Flash remains active");
+  return true;
+ }
+
+ // The card may have been inserted while the reader was running. Reuse the
+ // initialized SPI bus and mount it only after a successful root-directory test.
+ if (!SD.begin(AppConfig::SD_CS_PIN, SPI, 20000000)) return false;
+ File root = SD.open("/", FILE_READ);
+ const bool available = root && root.isDirectory();
+ if (root) root.close();
+ if (!available) {
+  SD.end();
+  return false;
+ }
+
+ _sdFS = &SD;
+ if (!_sdFS->exists(AppConfig::BOOKS_DIR)) _sdFS->mkdir(AppConfig::BOOKS_DIR);
+ Serial.println("External microSD detected and mounted");
+ return true;
+}
+
+size_t BookStorage::flashTotalBytes() const {
+ return _flashFS ? LittleFS.totalBytes() : 0;
+}
+size_t BookStorage::flashUsedBytes() const {
+ return _flashFS ? LittleFS.usedBytes() : 0;
+}
+
 String BookStorage::storageName() const {
  if (_flashFS && _sdFS) return "Flash + microSD";
  if (_sdFS) return "microSD (Flash unavailable)";
