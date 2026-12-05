@@ -13,7 +13,7 @@ from pathlib import Path
 def main() -> None:
     source_path = Path(sys.argv[1] if len(sys.argv) > 1 else "src/web.cpp")
     source = source_path.read_text(encoding="utf-8")
-    match = re.search(r"<script>\\s*(.*?)\\s*</script>", source, flags=re.DOTALL)
+    match = re.search(r"<script>\s*(.*?)\s*</script>", source, flags=re.DOTALL)
     if not match:
         raise SystemExit(f"No embedded <script> block found in {source_path}")
 
