@@ -10,6 +10,7 @@
 static uint32_t keyBPressedAt = 0;
 static bool keyBTracking = false;
 static bool keyBLongHandled = false;
+static uint32_t storagePollAt = 0;
 
 void setup() {
     Serial.begin(115200);
@@ -39,6 +40,24 @@ void setup() {
 
 void loop() {
     M5.update();
+
+    // Poll the optional SPI card periodically. A removed card must never
+    // affect a book stored in LittleFS; a card-backed book exits gracefully.
+    if (millis() - storagePollAt >= 250) {
+        storagePollAt = millis();
+        if (Storage.pollExternalStorage()) {
+            refreshBookList();
+            if (!Storage.externalMounted() && isReaderScreen() &&
+                Reader.currentPath().startsWith("/sd/")) {
+                Reader.close();
+                returnToLibrary();
+                showNotice("Карта SD", "Карта извлечена", AppConfig::UI_ACCENT_2);
+            } else if (!isReaderScreen()) {
+                drawLibraryScreen();
+            }
+        }
+    }
+
     handleWebServer();
 
     String requestedBook;
