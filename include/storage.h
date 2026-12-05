@@ -11,6 +11,9 @@ public:
  String physicalPath(const String& virtualPath) const;
  bool isUsingSD() const;
  bool externalMounted() const;
+ bool pollExternalStorage(); // true when the card is inserted or removed
+ size_t flashTotalBytes() const;
+ size_t flashUsedBytes() const;
  String storageName() const;
  std::vector<BookInfo> listBooks();
  bool exists(const String& path);
@@ -22,5 +25,6 @@ public:
 private:
  fs::FS* _flashFS = nullptr;
  fs::FS* _sdFS = nullptr;
+ uint32_t _sdLastProbeMs = 0;
 };
 extern BookStorage Storage;
