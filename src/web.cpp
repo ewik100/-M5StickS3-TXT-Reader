@@ -92,7 +92,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 </nav>
 <section class="tab-panel" id="tab-library" role="tabpanel" data-panel="library">
 <section class="card">
- <div class="card-head"><div><h2>Добавить книги</h2><div class="muted">TXT · UTF-8 · до 1 МБ на файл</div></div><span class="badge" id="storage">Flash</span></div>
+ <div class="card-head"><div><h2>Добавить книги</h2><div class="muted">TXT · UTF-8 · до 1 МБ на файл</div></div><div class="row"><span class="badge" id="storage">Flash</span><span class="badge" id="flashSpace">Свободно: —</span></div></div>
  <div class="row"><label class="label" for="target">Место сохранения</label><select class="select" id="target"><option value="flash">Внутренняя память</option><option value="sd" disabled>microSD</option></select></div>
  <div class="drop" id="drop"><strong>Перетащите сюда TXT-файлы</strong><p>или выберите один или несколько файлов на телефоне</p><label class="btn" for="files">Выбрать файлы</label><input id="files" type="file" accept=".txt,text/plain" multiple></div>
  <div class="bar"><i id="progressFill"></i></div><div class="hint" id="uploadText">Можно загрузить несколько книг за один раз. Существующий файл заменяется только после успешной загрузки.</div>
@@ -151,7 +151,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 </section>
 
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.7.1 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.8.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -330,8 +330,15 @@ $('#copyWifiPassword').onclick=async()=>{
 };
 $('#wifiOff').onclick=async()=>{if(!confirm('Отключить Wi-Fi на M5StickS3? Для повторного включения удерживайте кнопку B на устройстве.'))return;try{const response=await fetch('/api/wifi/off',{method:'POST'});const data=await response.json();if(!response.ok||!data.ok)throw Error();toast('Wi-Fi отключается…')}catch(error){toast('Не удалось отключить Wi-Fi')}};
 async function updateStatus(){
- try{const response=await fetch('/api/status',{cache:'no-store'});const data=await response.json();$('#status').textContent='● '+data.clients+' подключ.';$('#storage').textContent=data.storage||'Flash';$('#target').querySelector('option[value=sd]').disabled=!data.sd}
- catch(error){$('#status').textContent='● Нет связи'}
+ try{
+  const response=await fetch('/api/status',{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();
+  $('#status').textContent='● '+data.clients+' подключ.';
+  $('#storage').textContent=data.storage||'Flash';
+  $('#target').querySelector('option[value=sd]').disabled=!data.sd;
+  const total=Number(data.flashTotal)||0,used=Number(data.flashUsed)||0;
+  $('#flashSpace').textContent=total>0?'Свободно: '+fmt(Math.max(0,total-used))+' / '+fmt(total):'Flash недоступна';
+ }catch(error){$('#status').textContent='● Нет связи';$('#flashSpace').textContent='Память: нет связи'}
 }
 try{selectTab(sessionStorage.getItem('m5txt-tab')||'library',false)}catch(error){selectTab('library',false)}
 refresh();updateReader();updateStatus();loadSettings();loadNetwork();setInterval(updateStatus,7000);setInterval(()=>{if(!readerBusy)updateReader()},5000);
@@ -542,7 +549,9 @@ void startWiFiAndWeb() {
     server.on("/api/status", HTTP_GET, []() {
         String body = String(R"({"storage":")") + jsonEscape(Storage.storageName()) +
                       R"(","sd":)" + String(Storage.externalMounted() ? "true" : "false") +
-                      R"(,"clients":)" + String(WiFi.softAPgetStationNum()) + "}";
+                      R"(,"clients":)" + String(WiFi.softAPgetStationNum()) +
+                      R"(,"flashTotal":)" + String(static_cast<uint32_t>(Storage.flashTotalBytes())) +
+                      R"(,"flashUsed":)" + String(static_cast<uint32_t>(Storage.flashUsedBytes())) + "}";
         server.send(200, "application/json; charset=utf-8", body);
     });
     server.on("/api/books", HTTP_GET, []() {
