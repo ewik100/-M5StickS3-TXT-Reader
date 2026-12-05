@@ -1,12 +1,21 @@
 # M5StickS3 TXT Reader
 
-**Version:** 1.7.1 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
+**Version:** 1.8.0 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
 A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
 
 ## Interface preview
 
 ![M5StickS3 TXT Reader interface preview](docs/ui-preview.svg)
+
+## What's new in 1.8.0
+
+- Added periodic microSD presence checks using real filesystem access, not only a cached card-state flag.
+- Removing microSD no longer leaves a stale mounted-filesystem pointer; SD-backed reading returns safely to the library with a clear notice.
+- Re-inserting microSD is detected and its books are added back to the library without rebooting.
+- Reading from internal LittleFS is not interrupted by microSD removal.
+- The web panel now shows free and total internal Flash capacity.
+- Added a CI syntax check for the embedded web-panel JavaScript.
 
 ## What's new in 1.7.1
 
@@ -80,7 +89,7 @@ StickS3 has no built-in microSD slot. External storage requires a compatible SPI
 | MOSI | 6 |
 | CS | 7 |
 
-The firmware attempts to mount microSD during startup. If no card is connected or mounting fails, internal Flash (LittleFS) remains the primary storage and the complete library, upload, read, preview, download, and delete workflows remain available. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
+The firmware attempts to mount microSD during startup and periodically checks for removal or reinsertion while running. If no card is connected or mounting fails, internal Flash (LittleFS) remains the primary storage and the complete library, upload, read, preview, download, and delete workflows remain available. Removing a card while reading a Flash book does not interrupt that book. If the currently open book is on the removed card, the reader returns safely to the library and preserves the saved reading position. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
 
 The SD card/module must be electrically compatible with the StickS3 interface. Do not connect a bare SD card directly to GPIO. For board pin references, see the official [M5Stack StickS3 documentation](https://docs.m5stack.com/en/core/StickS3).
 
@@ -92,8 +101,8 @@ python scripts/package_firmware.py --build-dir .pio/build/m5stack-sticks3 --out-
 ```
 
 GitHub Actions creates:
-- `M5StickS3-TXT-Reader-v1.6.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
-- `M5StickS3-TXT-Reader-v1.6.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
+- `M5StickS3-TXT-Reader-v1.8.0-M5Launcher.bin` — app-only file for a compatible M5Launcher.
+- `M5StickS3-TXT-Reader-v1.8.0-full-8MB.bin` — full-device image; do not install this as a Launcher app.
 - A ZIP archive, SHA-256 checksums, and flash-layout notes.
 
 ## Verification
