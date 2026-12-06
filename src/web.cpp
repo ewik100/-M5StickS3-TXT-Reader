@@ -660,7 +660,8 @@ void startWiFiAndWeb() {
     });
     server.on("/api/status", HTTP_GET, []() {
         String body = String(R"({"storage":")") + jsonEscape(Storage.storageName()) +
-                      R"(","sd":)" + String(Storage.externalMounted() ? "true" : "false") +
+                      R"(,"flash":)" + String(Storage.flashAvailable() ? "true" : "false") +
+                      R"(,"sd":)" + String(Storage.externalMounted() ? "true" : "false") +
                       R"(,"clients":)" + String(WiFi.softAPgetStationNum()) +
                       R"(,"flashTotal":)" + String(static_cast<uint32_t>(Storage.flashTotalBytes())) +
                       R"(,"flashUsed":)" + String(static_cast<uint32_t>(Storage.flashUsedBytes())) + "}";
