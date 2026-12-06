@@ -1,0 +1,5 @@
+EN
+Pocket TXT reader for M5Stack StickS3. Read UTF-8 and Russian/Cyrillic text on the device display, with paginated reading and saved progress. Upload and manage books from a phone through the device’s local Wi-Fi page. Built-in Flash works without a microSD card; optional external SPI microSD via Hat2 adds storage. Features include nested-folder scanning, search, preview, download, delete, browser-local favorites, brightness and text-size controls, warm-paper and dark themes, and remote page navigation. Russian-language interface. No internet or cloud account is required. TXT limit: 1 MiB per file.
+
+RU
+Карманная читалка TXT для M5Stack StickS3. Чтение UTF-8 и кириллицы, постраничная навигация и сохранение последней страницы. Загружайте и управляйте книгами с телефона через локальную Wi-Fi-сеть устройства. Встроенная Flash работает без microSD; внешний SPI-модуль microSD через Hat2 — опционально. Есть поиск по вложенным папкам, предпросмотр, скачивание, удаление, избранное в браузере, настройка яркости и размера текста, тёплая и тёмная темы, удалённое управление чтением. Интерфейс на русском. Интернет и облако не нужны. Ограничение: 1 МиБ на TXT-файл.
