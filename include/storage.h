@@ -11,6 +11,7 @@ public:
  String physicalPath(const String& virtualPath) const;
  bool isUsingSD() const;
  bool externalMounted() const;
+ bool flashAvailable() const;
  bool pollExternalStorage(); // true when the card is inserted or removed
  size_t flashTotalBytes() const;
  size_t flashUsedBytes() const;
