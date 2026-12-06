@@ -86,6 +86,7 @@ fs::FS* BookStorage::fsForPath(const String& path) const { return path.startsWit
 String BookStorage::physicalPath(const String& path) const { return path.startsWith("/sd/") ? path.substring(3) : path; }
 bool BookStorage::isUsingSD() const { return _sdFS!=nullptr; }
 bool BookStorage::externalMounted() const { return _sdFS!=nullptr; }
+bool BookStorage::flashAvailable() const { return _flashFS!=nullptr; }
 
 bool BookStorage::pollExternalStorage() {
  const uint32_t now = millis();
@@ -139,27 +140,48 @@ String BookStorage::storageName() const {
 
 std::vector<BookInfo> BookStorage::listBooks() {
  std::vector<BookInfo> books;
+ static constexpr size_t MAX_SCANNED_DIRECTORIES = 4096;
+ static constexpr size_t MAX_BOOKS = 2048;
+
  auto scanFilesystem = [&](fs::FS* filesystem, const String& prefix) {
-  if (!filesystem) return;
-  std::function<void(const String&, uint8_t)> walk = [&](const String& folder, uint8_t depth) {
-   if (depth > 4) return;
+  if (!filesystem || books.size() >= MAX_BOOKS) return;
+
+  // Use an explicit directory stack rather than recursion. This lets the
+  // library find TXT files in deeply nested folders without risking stack
+  // exhaustion on the ESP32.
+  std::vector<String> pendingFolders;
+  pendingFolders.reserve(64);
+  pendingFolders.push_back("/");
+  size_t scannedDirectories = 0;
+
+  while (!pendingFolders.empty() &&
+         scannedDirectories < MAX_SCANNED_DIRECTORIES &&
+         books.size() < MAX_BOOKS) {
+   String folder = pendingFolders.back();
+   pendingFolders.pop_back();
+   ++scannedDirectories;
 
    // Recover an interrupted atomic upload before listing this directory.
    std::vector<String> backups;
    File recovery = filesystem->open(folder, FILE_READ);
-   if (!recovery || !recovery.isDirectory()) { recovery.close(); return; }
+   if (!recovery || !recovery.isDirectory()) {
+    recovery.close();
+    continue;
+   }
    File recoveryEntry = recovery.openNextFile();
    while (recoveryEntry) {
     if (!recoveryEntry.isDirectory()) {
      String p = String(recoveryEntry.name());
      if (!p.startsWith("/")) p = (folder == "/" ? "/" : folder + "/") + p;
-     String lower = p; lower.toLowerCase();
+     String lower = p;
+     lower.toLowerCase();
      if (lower.endsWith(".txt.bak")) backups.push_back(p);
     }
     recoveryEntry.close();
     recoveryEntry = recovery.openNextFile();
    }
    recovery.close();
+
    for (const String& backup : backups) {
     String original = backup.substring(0, backup.length() - 4);
     if (!filesystem->exists(original)) filesystem->rename(backup, original);
@@ -167,20 +189,27 @@ std::vector<BookInfo> BookStorage::listBooks() {
    }
 
    File dir = filesystem->open(folder, FILE_READ);
-   if (!dir || !dir.isDirectory()) { dir.close(); return; }
+   if (!dir || !dir.isDirectory()) {
+    dir.close();
+    continue;
+   }
+
    File entry = dir.openNextFile();
-   while (entry) {
+   while (entry && books.size() < MAX_BOOKS) {
     String itemName = String(entry.name());
     String physical = itemName;
     if (!physical.startsWith("/"))
      physical = (folder == "/" ? "/" : folder + "/") + itemName;
+
     const bool isDirectory = entry.isDirectory();
     const size_t fileSize = entry.size();
     entry.close();
 
     if (isDirectory) {
-     if (depth < 4 && !itemName.startsWith("."))
-      walk(physical, static_cast<uint8_t>(depth + 1));
+     if (!itemName.startsWith(".") &&
+         scannedDirectories + pendingFolders.size() < MAX_SCANNED_DIRECTORIES) {
+      pendingFolders.push_back(physical);
+     }
     } else if (hasTxtExtension(physical)) {
      String virtualPath = prefix + physical;
      const int slash = virtualPath.lastIndexOf('/');
@@ -192,15 +221,22 @@ std::vector<BookInfo> BookStorage::listBooks() {
      info.size = fileSize;
      books.push_back(info);
     }
+
     entry = dir.openNextFile();
    }
    dir.close();
-  };
-  walk("/", 0);
+  }
+
+  if (!pendingFolders.empty()) {
+   Serial.println("TXT library scan reached its safe directory limit");
+  }
  };
 
+ // Both storage devices are scanned from their roots. Only .txt files are
+ // added to the library; other files and folders are never shown as books.
  scanFilesystem(_flashFS, "");
  scanFilesystem(_sdFS, "/sd");
+
  std::sort(books.begin(), books.end(), [](const BookInfo& a, const BookInfo& b) {
   const int cmp = a.title.compareTo(b.title);
   return cmp == 0 ? a.path < b.path : cmp < 0;
