@@ -2,7 +2,7 @@
 
 **Version:** 1.8.1 · **Target:** M5Stack StickS3 · **Framework:** Arduino / PlatformIO
 
-A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, internal Flash storage, and optional external SPI microSD storage.
+A compact, Russian-language TXT reader for M5Stack StickS3. Read UTF-8 books on the device display, keep them in built-in Flash, and manage your library from a phone through a local Wi-Fi page. An external SPI microSD module is optional; the reader works without one.
 
 ## Interface preview
 
@@ -95,9 +95,21 @@ StickS3 has no built-in microSD slot. External storage requires a compatible SPI
 | MOSI | 6 |
 | CS | 7 |
 
-The firmware attempts to mount microSD during startup and periodically checks for removal or reinsertion while running. If no card is connected or mounting fails, internal Flash (LittleFS) remains the primary storage and the complete library, upload, read, preview, download, and delete workflows remain available. Removing a card while reading a Flash book does not interrupt that book. If the currently open book is on the removed card, the reader returns safely to the library and preserves the saved reading position. When both are mounted, the reader scans TXT files in the internal and external filesystems, including the root and user folders (up to four directory levels). The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
+The firmware attempts to mount microSD during startup and periodically checks for removal or reinsertion while running. If no card is connected or mounting fails, internal Flash (LittleFS) remains the primary storage and the complete library, upload, read, preview, download, and delete workflows remain available. Removing a card while reading a Flash book does not interrupt that book. If the currently open book is on the removed card, the reader returns safely to the library and preserves the saved reading position. The library walks nested folders iteratively, with safety limits of 4,096 scanned directories per filesystem and 2,048 TXT books total. The web panel allows uploads to either storage; new microSD uploads are placed in `/books`.
 
 The SD card/module must be electrically compatible with the StickS3 interface. Do not connect a bare SD card directly to GPIO. For board pin references, see the official [M5Stack StickS3 documentation](https://docs.m5stack.com/en/core/StickS3).
+
+## Install directly with M5Burner
+
+For a clean, direct M5Burner installation, use the **complete 8 MiB image**:
+
+`M5StickS3-TXT-Reader-v1.8.1-full-8MB.bin`
+
+Select the **STICKS3 / StickS3** device type. This image is assembled for the ESP32-S3 flash layout and is written from offset `0x000000`.
+
+> **Important:** a full 8 MiB flash replaces the entire device flash, including an existing M5Launcher installation, books stored in LittleFS, and saved settings. Back up important books before flashing. Do not upload the app-only M5Launcher BIN as a full M5Burner image.
+
+The copy-ready listing text and publishing checklist are in [docs/M5BURNER-PUBLISH.md](docs/M5BURNER-PUBLISH.md). M5Burner publication itself must be submitted from a signed-in M5Burner application.
 
 ## Build and installation
 
