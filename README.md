@@ -14,6 +14,7 @@ A Russian UTF-8 TXT reader with a local Wi-Fi library, paginated reading, intern
 - Internal Flash and microSD availability are reflected in the upload destination selector; a mounted SD card can be used for uploads.
 - Library scanning walks nested folders iteratively (up to a safety limit) and lists only `.txt` files; search also checks folder paths.
 
+## What's new in 1.8.0
 
 - Added periodic microSD presence checks using real filesystem access, not only a cached card-state flag.
 - Removing microSD no longer leaves a stale mounted-filesystem pointer; SD-backed reading returns safely to the library with a clear notice.
