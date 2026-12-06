@@ -17,6 +17,7 @@ static bool uploadFailed = false;
 static bool uploadRequestFailed = false;
 static bool uploadRequestActive = false;
 static uint16_t uploadRequestSuccessCount = 0;
+static String uploadFailureReason;
 static String pendingBookPath;
 static bool wifiEnabled = false;
 static bool wifiShutdownPending = false;
@@ -151,7 +152,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 </section>
 
 </section>
-<div class="footer">M5StickS3 TXT Reader v1.8.0 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
+<div class="footer">M5StickS3 TXT Reader v1.8.1 · Локальная сеть устройства · Никакие файлы не отправляются в интернет</div>
 </main>
 <dialog id="preview">
  <div class="modal-head"><strong id="previewTitle">Предпросмотр книги</strong><div class="modal-actions"><a class="btn secondary" id="previewDownload" href="#">Скачать</a><button class="btn danger" id="closePreview">Закрыть</button></div></div>
@@ -163,7 +164,7 @@ dialog{width:min(760px,calc(100% - 24px));max-height:85vh;border:1px solid #3b58
 const $=s=>document.querySelector(s);
 function loadFavorites(){try{const value=JSON.parse(localStorage.getItem('m5txt-favorites')||'[]');return Array.isArray(value)?value:[]}catch(error){return []}}
 const state={books:[],favorites:new Set(loadFavorites()),reader:null};
-let toastTimer;let readerBusy=false;
+let toastTimer;let readerBusy=false;let uploadBusy=false;
 function selectTab(name,scroll=true){
  const allowed=['library','settings','network'];if(!allowed.includes(name))name='library';
  document.querySelectorAll('[data-panel]').forEach(panel=>{panel.hidden=panel.dataset.panel!==name});
@@ -195,7 +196,7 @@ function renderBooks(){
  let list=state.books.filter(book=>{
   const favorite=state.favorites.has(book.path);
   const sourceOk=source==='all'||(source==='sd'&&isSd(book))||(source==='flash'&&!isSd(book))||(source==='favorite'&&favorite);
-  return sourceOk&&String(book.title).toLocaleLowerCase().includes(query);
+  return sourceOk&&(!query||String(book.title).toLocaleLowerCase().includes(query)||String(book.path).toLocaleLowerCase().includes(query));
  });
  const sort=$('#sort').value;
  list.sort((a,b)=>sort==='size-desc'?b.size-a.size:sort==='size-asc'?a.size-b.size:String(a.title).localeCompare(String(b.title),'ru'));
@@ -234,26 +235,79 @@ async function showPreview(book){
  try{const response=await fetch('/api/preview?path='+encodeURIComponent(book.path));if(!response.ok)throw Error();$('#previewText').textContent=await response.text()}catch(error){$('#previewText').textContent='Не удалось загрузить предпросмотр.'}
 }
 function upload(files){
- const selected=Array.from(files||[]);const accepted=selected.filter(file=>/\.txt$/i.test(file.name)&&file.size<=1048576);const rejected=selected.length-accepted.length;
- if(!accepted.length){toast('Выберите TXT-файлы размером до 1 МБ');return}
- const form=new FormData();accepted.forEach(file=>form.append('files',file,file.name));
- $('#uploadText').textContent='Подготовлено файлов: '+accepted.length+'. Начинается передача…';
- const xhr=new XMLHttpRequest();xhr.open('POST','/api/upload?target='+encodeURIComponent($('#target').value));
- xhr.upload.onprogress=event=>{if(event.lengthComputable){const percent=Math.round(event.loaded/event.total*100);$('#progressFill').style.width=percent+'%';$('#uploadText').textContent='Загрузка файлов: '+percent+'%'}};
- xhr.onload=()=>{let data={};try{data=JSON.parse(xhr.responseText)}catch(error){}
-  $('#progressFill').style.width='0%';$('#files').value='';
-  if(xhr.status>=200&&xhr.status<300&&data.ok){const count=Number(data.uploaded)||0;toast('Загружено файлов: '+count);$('#uploadText').textContent='Готово: '+count+' из '+accepted.length+' файлов сохранено.'}
-  else{toast(data.error||'Не удалось загрузить файлы');$('#uploadText').textContent='Загрузка завершилась с ошибкой. Успешно сохранено: '+(Number(data.uploaded)||0)+'. Проверьте свободное место.'}
-  if(rejected)toast('Пропущено неподходящих файлов: '+rejected);refresh();
- };
- xhr.onerror=()=>{$('#progressFill').style.width='0%';$('#uploadText').textContent='Соединение прервано. Проверьте Wi-Fi и повторите загрузку.';toast('Ошибка связи во время загрузки')};
- xhr.onabort=()=>{$('#progressFill').style.width='0%';$('#uploadText').textContent='Загрузка отменена.';toast('Загрузка отменена')};
- xhr.timeout=120000;
+ const selected=Array.from(files||[]);
+ const accepted=selected.filter(file=>/\.txt$/i.test(file.name)&&file.size<=1048576);
+ const rejected=selected.length-accepted.length;
+ if(!accepted.length){toast('Выберите TXT-файлы размером до 1 МБ');if(rejected)$('#uploadText').textContent='Пропущено файлов: '+rejected+'. Поддерживаются только TXT до 1 МБ.';return}
+ if(uploadBusy){toast('Дождитесь завершения текущей загрузки');return}
+ const targetSelect=$('#target');
+ if(!targetSelect.value||targetSelect.options[targetSelect.selectedIndex].disabled){toast('Нет доступного места для сохранения');return}
+ const target=targetSelect.value;
+ const totalBytes=Math.max(1,accepted.reduce((sum,file)=>sum+file.size,0));
+ let completedBytes=0,uploaded=0;
+ const failures=[];
+ uploadBusy=true;
+ $('#files').disabled=true;
+ $('#drop').style.pointerEvents='none';
  $('#progressFill').style.width='0%';
- $('#uploadText').textContent='Подготовка загрузки…';
- $('#files').disabled=true;$('#drop').style.pointerEvents='none';
- xhr.onloadend=()=>{$('#files').disabled=false;$('#drop').style.pointerEvents='';};
- xhr.send(form);
+ $('#uploadText').textContent='Подготовлено файлов: '+accepted.length+'. Загрузка по одному файлу…';
+
+ function finish(){
+  uploadBusy=false;
+  $('#files').disabled=false;
+  $('#drop').style.pointerEvents='';
+  $('#files').value='';
+  $('#progressFill').style.width='0%';
+  if(uploaded)toast('Загружено файлов: '+uploaded);
+  if(failures.length){
+   const first=failures[0];
+   $('#uploadText').textContent='Успешно: '+uploaded+' из '+accepted.length+'. Ошибка: '+first;
+   toast('Не удалось загрузить '+failures.length+' файл(ов): '+first);
+  }else{
+   $('#uploadText').textContent='Готово: '+uploaded+' из '+accepted.length+' файлов сохранено.';
+  }
+  if(rejected)toast('Пропущено файлов: '+rejected+' (нужны TXT до 1 МБ)');
+  refresh();updateStatus();
+ }
+
+ function sendNext(index){
+  if(index>=accepted.length){finish();return}
+  const file=accepted[index];
+  const form=new FormData();
+  form.append('file',file,file.name);
+  const xhr=new XMLHttpRequest();
+  let settled=false;
+  const settle=(ok,message)=>{
+   if(settled)return;
+   settled=true;
+   if(ok)uploaded++;
+   else failures.push(file.name+': '+message);
+   completedBytes+=file.size;
+   sendNext(index+1);
+  };
+  xhr.open('POST','/api/upload?target='+encodeURIComponent(target));
+  xhr.timeout=180000;
+  xhr.upload.onprogress=event=>{
+   if(event.lengthComputable){
+    const current=Math.min(file.size,event.loaded);
+    const percent=Math.round(((completedBytes+current)/totalBytes)*100);
+    $('#progressFill').style.width=Math.max(0,Math.min(100,percent))+'%';
+    $('#uploadText').textContent='Файл '+(index+1)+' из '+accepted.length+': '+file.name+' · '+percent+'%';
+   }
+  };
+  xhr.onload=()=>{
+   let data={};
+   try{data=JSON.parse(xhr.responseText)}catch(error){}
+   const ok=xhr.status>=200&&xhr.status<300&&data.ok&&Number(data.uploaded)>0;
+   settle(Boolean(ok),data.error||('HTTP '+xhr.status));
+  };
+  xhr.onerror=()=>settle(false,'соединение прервано');
+  xhr.ontimeout=()=>settle(false,'истекло время ожидания');
+  xhr.onabort=()=>settle(false,'передача отменена');
+  $('#uploadText').textContent='Файл '+(index+1)+' из '+accepted.length+': '+file.name+' · подготовка…';
+  xhr.send(form);
+ }
+ sendNext(0);
 }
 async function updateReader(){
  try{
@@ -335,7 +389,15 @@ async function updateStatus(){
   const data=await response.json();
   $('#status').textContent='● '+data.clients+' подключ.';
   $('#storage').textContent=data.storage||'Flash';
-  $('#target').querySelector('option[value=sd]').disabled=!data.sd;
+  const flashOption=$('#target').querySelector('option[value=flash]');
+  const sdOption=$('#target').querySelector('option[value=sd]');
+  flashOption.disabled=!data.flash;
+  sdOption.disabled=!data.sd;
+  if(data.flash&&data.sd){if($('#target').options[$('#target').selectedIndex].disabled)$('#target').value='flash'}
+  else if(data.flash)$('#target').value='flash';
+  else if(data.sd)$('#target').value='sd';
+  else $('#uploadText').textContent='Нет доступной памяти для загрузки книг.';
+  $('#files').disabled=uploadBusy||(!data.flash&&!data.sd);
   const total=Number(data.flashTotal)||0,used=Number(data.flashUsed)||0;
   $('#flashSpace').textContent=total>0?'Свободно: '+fmt(Math.max(0,total-used))+' / '+fmt(total):'Flash недоступна';
  }catch(error){$('#status').textContent='● Нет связи';$('#flashSpace').textContent='Память: нет связи'}
@@ -395,95 +457,145 @@ static void sendJson(bool ok, const String& error = "") {
     server.send(ok ? 200 : 400, "application/json; charset=utf-8", body);
 }
 
+static void markUploadFailed(const String& reason) {
+    uploadFailed = true;
+    uploadRequestFailed = true;
+    if (uploadFailureReason.isEmpty()) uploadFailureReason = reason;
+}
+
+static void removeUploadTemporaryFile() {
+    if (uploadFile) uploadFile.close();
+    if (uploadTempPath.isEmpty()) return;
+    fs::FS* filesystem = Storage.fsForPath(uploadTempPath);
+    if (filesystem) filesystem->remove(Storage.physicalPath(uploadTempPath));
+}
+
 static void handleUploadStream() {
     HTTPUpload& upload = server.upload();
+
     if (upload.status == UPLOAD_FILE_START) {
-        if (!uploadRequestActive) {
-            uploadRequestFailed = false;
-            uploadRequestSuccessCount = 0;
-            uploadRequestActive = true;
-        }
-        uploadBytes = 0;
-        uploadFailed = false;
-        if (!isTxtName(upload.filename)) {
-            uploadFailed = true;
-            uploadRequestFailed = true;
-            uploadPath = "";
-            uploadTempPath = "";
+        // The browser sends each file as its own request. This avoids partial
+        // multi-part batches leaving the device with ambiguous upload state.
+        if (uploadRequestActive) {
+            markUploadFailed("Отправляйте файлы по одному запросу");
             return;
         }
-        uploadPath = Storage.safeBookPath(upload.filename, server.arg("target") == "sd");
-        if (uploadPath.isEmpty()) { uploadFailed = true; uploadRequestFailed = true; return; }
+
+        uploadRequestActive = true;
+        uploadRequestFailed = false;
+        uploadRequestSuccessCount = 0;
+        uploadFailureReason = "";
+        uploadBytes = 0;
+        uploadFailed = false;
+        uploadPath = "";
+        uploadTempPath = "";
+
+        if (!isTxtName(upload.filename)) {
+            markUploadFailed("Поддерживаются только файлы .txt");
+            return;
+        }
+
+        const String requestedTarget = server.arg("target");
+        bool external = requestedTarget == "sd";
+
+        // If Flash is unavailable, automatically use an inserted SD card
+        // when the browser has not explicitly selected microSD.
+        if (!external && !Storage.flashAvailable() && Storage.externalMounted()) {
+            external = true;
+        }
+
+        if (external && !Storage.externalMounted()) {
+            markUploadFailed("Карта microSD не подключена или недоступна");
+            return;
+        }
+        if (!external && !Storage.flashAvailable()) {
+            markUploadFailed("Внутренняя память LittleFS недоступна");
+            return;
+        }
+
+        uploadPath = Storage.safeBookPath(upload.filename, external);
+        if (uploadPath.isEmpty()) {
+            markUploadFailed("Не удалось подготовить путь для сохранения файла");
+            return;
+        }
+
         uploadTempPath = uploadPath + ".upload";
         fs::FS* targetFs = Storage.fsForPath(uploadTempPath);
-        if (!targetFs) { uploadFailed = true; uploadRequestFailed = true; return; }
-        if (Storage.exists(uploadTempPath)) targetFs->remove(Storage.physicalPath(uploadTempPath));
-        uploadFile = targetFs->open(Storage.physicalPath(uploadTempPath), FILE_WRITE);
+        if (!targetFs) {
+            markUploadFailed("Выбранное хранилище стало недоступно");
+            return;
+        }
+
+        const String tempPhysical = Storage.physicalPath(uploadTempPath);
+        if (targetFs->exists(tempPhysical)) targetFs->remove(tempPhysical);
+        uploadFile = targetFs->open(tempPhysical, FILE_WRITE);
         if (!uploadFile) {
-            uploadFailed = true;
-            uploadRequestFailed = true;
+            markUploadFailed("Не удалось создать файл во внутренней памяти или на microSD");
         }
     } else if (upload.status == UPLOAD_FILE_WRITE) {
         uploadBytes += upload.currentSize;
         if (uploadBytes > AppConfig::MAX_BOOK_BYTES) {
-            uploadFailed = true;
-            uploadRequestFailed = true;
-            if (uploadFile) uploadFile.close();
-            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
-                fs::FS* fs = Storage.fsForPath(uploadTempPath);
-                if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
-            }
+            markUploadFailed("Файл превышает допустимый размер 1 МБ");
+            removeUploadTemporaryFile();
             return;
         }
-        if (!uploadFailed && uploadFile) {
-            const size_t written = uploadFile.write(upload.buf, upload.currentSize);
-            if (written != upload.currentSize) {
-                uploadFailed = true;
-                uploadRequestFailed = true;
+
+        if (!uploadFailed) {
+            if (!uploadFile) {
+                markUploadFailed("Файл не был открыт для записи");
+            } else {
+                const size_t written = uploadFile.write(upload.buf, upload.currentSize);
+                if (written != upload.currentSize) {
+                    markUploadFailed("Не хватает свободного места или произошла ошибка записи");
+                    removeUploadTemporaryFile();
+                }
             }
         }
     } else if (upload.status == UPLOAD_FILE_END) {
-        if (uploadFile) uploadFile.close();
-        if (uploadFailed || uploadPath.isEmpty() || uploadTempPath.isEmpty()) {
-            if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
-                fs::FS* fs = Storage.fsForPath(uploadTempPath);
-                if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
+        if (uploadFile) {
+            uploadFile.flush();
+            uploadFile.close();
+        }
+
+        fs::FS* targetFs = uploadPath.isEmpty() ? nullptr : Storage.fsForPath(uploadPath);
+        if (uploadFailed || !targetFs || uploadTempPath.isEmpty()) {
+            if (!uploadTempPath.isEmpty()) removeUploadTemporaryFile();
+            if (uploadFailureReason.isEmpty()) {
+                markUploadFailed("Передача файла завершилась некорректно");
             }
         } else {
-            // Keep the old book intact until the incoming file has been fully written.
-            String backupPath = uploadPath + ".bak";
-            fs::FS* targetFs = Storage.fsForPath(uploadPath);
+            // Preserve an existing book until the temporary file is complete.
             const String finalPhysical = Storage.physicalPath(uploadPath);
             const String tempPhysical = Storage.physicalPath(uploadTempPath);
-            const String backupPhysical = Storage.physicalPath(backupPath);
-            const bool hadOriginal = Storage.exists(uploadPath);
-            if (Storage.exists(backupPath)) targetFs->remove(backupPhysical);
+            const String backupPhysical = Storage.physicalPath(uploadPath + ".bak");
+            const bool hadOriginal = targetFs->exists(finalPhysical);
+
+            if (targetFs->exists(backupPhysical)) targetFs->remove(backupPhysical);
             const bool backedUp = !hadOriginal || targetFs->rename(finalPhysical, backupPhysical);
             const bool installed = backedUp && targetFs->rename(tempPhysical, finalPhysical);
+
             if (!installed) {
-                if (Storage.exists(uploadTempPath)) targetFs->remove(tempPhysical);
-                if (backedUp && hadOriginal && Storage.exists(backupPath))
+                if (targetFs->exists(tempPhysical)) targetFs->remove(tempPhysical);
+                if (backedUp && hadOriginal && targetFs->exists(backupPhysical)) {
                     targetFs->rename(backupPhysical, finalPhysical);
-                uploadFailed = true;
-                uploadRequestFailed = true;
+                }
+                markUploadFailed("Не удалось завершить сохранение. Проверьте свободную память");
             } else {
                 ++uploadRequestSuccessCount;
-                if (hadOriginal && Storage.exists(backupPath))
+                if (hadOriginal && targetFs->exists(backupPhysical)) {
                     targetFs->remove(backupPhysical);
+                }
             }
         }
+
         uploadPath = "";
         uploadTempPath = "";
     } else if (upload.status == UPLOAD_FILE_ABORTED) {
-        if (uploadFile) uploadFile.close();
-        if (!uploadTempPath.isEmpty() && Storage.exists(uploadTempPath)) {
-            fs::FS* fs = Storage.fsForPath(uploadTempPath);
-            if (fs) fs->remove(Storage.physicalPath(uploadTempPath));
-        }
+        removeUploadTemporaryFile();
+        markUploadFailed("Передача прервана. Проверьте Wi-Fi и повторите загрузку");
         uploadPath = "";
         uploadTempPath = "";
-        uploadFailed = true;
-        uploadRequestFailed = true;
+        uploadRequestActive = false;
     }
 }
 
@@ -658,17 +770,28 @@ void startWiFiAndWeb() {
         returnToLibrary(); sendJson(true);
     });
     server.on("/api/upload", HTTP_POST, []() {
-        const bool failed = uploadRequestFailed;
         const uint16_t uploaded = uploadRequestSuccessCount;
-        if (uploaded > 0) { refreshBookList(); if (!isReaderScreen()) drawLibraryScreen(); }
+        const bool failed = uploadRequestFailed || uploaded == 0;
+        String error = uploadFailureReason;
+        if (error.isEmpty() && uploaded == 0) error = "Устройство не получило TXT-файл";
+
+        if (uploaded > 0) {
+            refreshBookList();
+            if (!isReaderScreen()) drawLibraryScreen();
+        }
+
         uploadRequestActive = false;
         uploadRequestFailed = false;
         uploadRequestSuccessCount = 0;
         uploadFailed = false;
+        uploadBytes = 0;
+        uploadPath = "";
+        uploadTempPath = "";
+        uploadFailureReason = "";
+
         String body = String(R"({"ok":)") + (failed ? "false" : "true") +
                       R"(,"uploaded":)" + String(uploaded);
-        if (failed) body += String(R"(,"error":")") +
-                            jsonEscape("Один или несколько файлов не загружены: проверьте формат, размер и свободную память") + "\"";
+        if (failed) body += String(R"(,"error":")") + jsonEscape(error) + "\"";
         body += "}";
         server.send(failed ? 400 : 200, "application/json; charset=utf-8", body);
     }, handleUploadStream);
